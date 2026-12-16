@@ -83,6 +83,7 @@ import type { liberacoesDispensadasRepo } from "./liberacoes-dispensadas.repo.ts
 import type { nativasIdempotenciaRepo } from "./nativas-idempotencia.repo.ts";
 import type { navegadorPreferenciasRepo, navegadorTarefasRepo } from "./navegador.repo.ts";
 import type { seuComputadorAppsRepo } from "./seu-computador.repo.ts";
+import type { seuChromeRepo } from "./seu-chrome.repo.ts";
 import type { cofreLoginsRepo } from "./cofre-logins.repo.ts";
 import type { cofreRepo } from "./cofre.repo.ts";
 
@@ -205,12 +206,14 @@ export interface Repos {
   navegadorPreferencias: ReturnType<typeof navegadorPreferenciasRepo>;
   /** ADR-197 (0187): os apps do computador da pessoa que cada bot pode usar. */
   seuComputadorApps: ReturnType<typeof seuComputadorAppsRepo>;
+  /** ADR-208: os Chromes que a pessoa conectou pela extensão do nod. */
+  seuChrome: ReturnType<typeof seuChromeRepo>;
   /** ADR-190 (0180): as tarefas ensinadas (T). */
   navegadorTarefas: ReturnType<typeof navegadorTarefasRepo>;
   /** ADR-190 (0180): o cofre do nod (L); a senha só cifrada. */
   cofreLogins: ReturnType<typeof cofreLoginsRepo>;
   /** ADR-195 (0185): o cofre em envelope (chave do tenant, itens, concessões, eventos); só cifra entra e sai. */
   cofre: ReturnType<typeof cofreRepo>;
-  /** ADA-319 (0203): políticas de segurança do workspace e papel do ator atual. */
+  /** ADA-319 (0207): políticas de segurança do workspace e papel do ator atual. */
   segurancaWorkspace: ReturnType<typeof segurancaWorkspaceRepo>;
 }

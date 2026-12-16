@@ -1,4 +1,5 @@
 import type { TarefaDto } from "../../src/contracts/tarefa.ts";
+import type { PareamentoSeuChrome, RespostaSeuChrome } from "../../src/contracts/seu-chrome.ts";
 import type { RespostaSeuComputadorTela, RespostaVistaSeuComputador } from "../../src/contracts/seu-computador.ts";
 import type { PreviaDoMoverDto } from "../../src/contracts/previa-mover.ts";
 import type { Prioridade } from "../../src/contracts/quadro-opcoes.ts";
@@ -772,11 +773,18 @@ export function criarApi(escopo: Escopo) {
     retomar: (id: string, texto?: string) => post<RespostaMutacao>(`decisoes/${id}/retomar`, texto ? { texto } : {}),
     reabrir: (id: string) => post<RespostaMutacao>(`decisoes/${id}/reabrir`),
     dispensar: (id: string) => post<RespostaMutacao>(`decisoes/${id}/dispensar`),
+    /** ADR-205: tira da tela o cartão "o balanço fechou". */
+    dispensarBalanco: (id: string) => post<RespostaMutacao>(`autonomia/balancos/${encodeURIComponent(id)}/dispensar`),
     trilha: (q: string) => get<{ linhas: unknown[] }>(`trilha${q ? `?${q}` : ""}`),
     devCatcher: () => get<{ executor: string; registros: RegistroCatcher[] }>("dev/catcher"),
     chaves: () => get<{ chaves: ChaveMaquinaDto[] }>("maquinas/chaves"),
     /** ADR-197: Ajustes › Seu Mac e o "Tirar" (de um app, de um bot ou de tudo). */
     seuComputador: () => get<RespostaSeuComputadorTela>("seu-computador"),
+    // ADR-208: o Chrome da pessoa, pela extensão do nod.
+    seuChrome: () => get<RespostaSeuChrome>("seu-chrome"),
+    parearSeuChrome: () => post<PareamentoSeuChrome>("seu-chrome/pareamento", {}),
+    usarSeuChrome: (id: string, usar: boolean) => post<RespostaSeuChrome>(`seu-chrome/${encodeURIComponent(id)}/usar`, { usar }),
+    desconectarSeuChrome: (id: string) => post<RespostaSeuChrome>(`seu-chrome/${encodeURIComponent(id)}/desconectar`, {}),
     vistaSeuComputador: (agenteId: string) => get<RespostaVistaSeuComputador>(`agentes/${encodeURIComponent(agenteId)}/seu-computador`),
     tirarDoSeuComputador: (p: { agenteId?: string; appId?: string }) => post<RespostaSeuComputadorTela & { ok: true; saiu: number }>("seu-computador/tirar", p),
     emitirChave: (nome: string) => post<ChaveEmitidaDto>("maquinas/chaves", { nome }),
