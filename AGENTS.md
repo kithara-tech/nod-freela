@@ -297,7 +297,7 @@ vários bots rodam `npm run check` ao mesmo tempo sem um contaminar o tenant pad
 - **Computador da pessoa** (ADR-197): ligado sempre que a fila da máquina do navegador existe (`NOD_NAVEGADOR_NA_MAQUINA=1`
   no compartilhado); `NOD_SEU_COMPUTADOR=0` desliga (o plano sai sem as `seu_computador_*`). Só oferece as ferramentas
   quando um Mac (app) ou PC (motor) da pessoa anuncia `seu_computador` no long-poll `navegador/puxar`. A fumaça com o
-  cua-driver de verdade é `npx tsx scripts/seu-computador/fumaca.ts` (CI: `desktop-smoke` no macos-15 e `windows`).
+  cua-driver de verdade é `npx tsx scripts/seu-computador/fumaca.ts` (CI: `desktop-smoke` no macos-26 e `windows`).
 - **Backoffice interno** (ADR-194, nasceu como o painel do ADR-193): tela em `/backoffice/*` e API em
   `/api/backoffice/*` (família própria no roteador, fora de `/api/t/:id`; "admin" e `/api/t/:id/admin/*` ficam para o
   admin de workspace). A guarda é do servidor a cada pedido: sem sessão, a API dá 401 e a tela manda ao login com
