@@ -1,4 +1,4 @@
-// ADR-197: a fumaça do computador da pessoa com o cua-driver DE VERDADE, no Mac (macos-15) e no Windows (windows-latest)
+// ADR-197: a fumaça do computador da pessoa com o cua-driver DE VERDADE, no Mac (macos-26) e no Windows (windows-latest)
 // da CI. Baixa o pacote fixo (sha256 conferido), sobe o daemon em `bounded` só com o app de teste e roda o caminho que o
 // bot usa: abrir o app com um arquivo, ler a janela, digitar, ler de novo e achar o texto. Depois confere que um app
 // fora do manifesto volta `precisa_liberar` e que um bloqueado volta `bloqueado`.

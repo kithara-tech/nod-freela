@@ -2,7 +2,7 @@
 # Postgres, cada um no próprio service container (porta sorteada pelo Docker: .github/actions/banco-de-teste).
 # Os jobs com banco MIGRAM e NÃO rodam seed (Práticas §6): cada teste cria as próprias linhas.
 # CI=1 (padrão do GitHub) faz o skip de integração virar ERRO em tests/helpers/integracao.ts.
-# NOD-485 (ADR-161): roda em runners hospedados do GitHub (ubuntu-latest, macos-15, windows-latest). Repo público:
+# NOD-485 (ADR-161): roda em runners hospedados do GitHub (ubuntu-latest, macos-26, windows-latest). Repo público:
 # nenhum runner self-hosted (um PR de fork rodaria código nele), nenhum secret nos jobs (PR de fork não recebe secret e
 # nenhum job pede um), nada de pull_request_target, token só de leitura. O deploy é outro workflow (deploy.yml), que só
 # roda depois deste, num push à main, no environment `producao`.
@@ -383,7 +383,10 @@ jobs:
     # `!cancelled()` e o result do filtro: sem função de status o `if` ganha um success() implícito que olha a cadeia
     # inteira, e o `equivalente` pulado (todo PR, o manual e o noturno) pulava este job mesmo com roda=true.
     if: ${{ always() && !cancelled() && needs.desktop-filtro.result == 'success' && needs.desktop-filtro.outputs.roda == 'true' }}
-    runs-on: macos-15
+    # 2026-12-16: macos-15 parou de receber máquina (o job ficava os 15 min na fila e era cancelado sem rodar um passo,
+    # "not acquired by Runner"); o macos-14 já foi aposentado. macos-26 fixo, e não macos-latest, para a imagem não
+    # mudar sozinha.
+    runs-on: macos-26
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
@@ -410,7 +413,8 @@ jobs:
         timeout-minutes: 6
         run: node scripts/desktop/rodar-smoke-navegador-nativo.mjs
       # ADR-197: o computador da pessoa com o cua-driver de verdade (pacote fixo, sha256 conferido, modo bounded): abrir o
-      # Editor de Texto com um arquivo, ler, digitar e ler de novo (o runner do macos-15 tem Acessibilidade: provado em 26/11).
+      # Editor de Texto com um arquivo, ler, digitar e ler de novo (o runner do macOS tem Acessibilidade: provado no
+      # macos-15 em 26/11 e no macos-26 em 16/12).
       - name: Computador da pessoa (cua-driver no Mac)
         timeout-minutes: 5
         run: npx tsx scripts/seu-computador/fumaca.ts --exigir --saida "$RUNNER_TEMP/fumaca-seu-computador"
