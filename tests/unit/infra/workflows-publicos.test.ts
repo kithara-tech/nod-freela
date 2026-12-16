@@ -20,7 +20,7 @@ describe("workflows do repo público (NOD-485)", () => {
     expect(yml).not.toMatch(/pull_request_target/);
     expect(yml).not.toMatch(/self-hosted/);
     expect(yml).not.toMatch(/blacksmith/);
-    for (const m of yml.matchAll(/runs-on:\s*(.+)/g)) expect(m[1]!.trim()).toMatch(/^(ubuntu-latest|ubuntu-24\.04|macos-15|windows-latest|\$\{\{ matrix\.runner \}\})$/);
+    for (const m of yml.matchAll(/runs-on:\s*(.+)/g)) expect(m[1]!.trim()).toMatch(/^(ubuntu-latest|ubuntu-24\.04|macos-26|windows-latest|\$\{\{ matrix\.runner \}\})$/);
     // A matriz só escolhe entre runners hospedados do GitHub (as arquiteturas nativas do release desktop).
     for (const m of yml.matchAll(/^\s+runner:\s*(.+)$/gm)) expect(m[1]!.trim()).toMatch(/^(ubuntu-latest|ubuntu-24\.04|ubuntu-24\.04-arm|macos-15|macos-15-intel|windows-latest)$/);
   });
