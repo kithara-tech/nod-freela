@@ -1,0 +1,17 @@
+# TEMPORÁRIO (16/12/2026): testa se a org kithara-tech recebe runner macOS hospedado. Apagar a branch depois.
+name: sonda-macos
+on:
+  push:
+    branches: ["sonda/runner-macos"]
+permissions:
+  contents: read
+jobs:
+  sonda:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-14, macos-latest, macos-15-intel, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - run: uname -a && sw_vers 2>/dev/null || true
