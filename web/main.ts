@@ -816,9 +816,9 @@ const reunioes = registrarReunioes({ ler: (id) => api!.reunioesDoBot(id), render
 const invalidarReuniao = (): void => dispatch({ tipo: "invalidar", quais: ["sua-vez", ...(conversaAtual() ? [`conversa:${conversaAtual()?.conversaId}` as Invalidacao] : [])] });
 async function mandarParaReuniao(el: HTMLElement): Promise<void> {
   const agenteId = el.dataset.id ?? "";
-  const form = el.closest<HTMLFormElement>("form[data-reuniao-form]");
+  const form = el.closest<HTMLElement>("[data-reuniao-form]");
   const url = form?.querySelector<HTMLInputElement>("input[name=link]")?.value.trim() ?? "";
-  const modo = form?.querySelector<HTMLInputElement>("input[name=participar]")?.checked ? "participar" : "ouvir";
+  const modo = form?.querySelector("[data-act=alternar-participar]")?.getAttribute("aria-checked") === "true" ? "participar" : "ouvir";
   if (!url) return void mostrarAvisoDesfazer({ texto: "Cole o link da reunião." });
   const vista = vistaDasReunioes(agenteId);
   if (vista && !vista.avisoAceito) {
@@ -827,7 +827,8 @@ async function mandarParaReuniao(el: HTMLElement): Promise<void> {
     await api!.aceitarAvisoDeReuniao(vista.aviso.versao);
   }
   await api!.mandarParaReuniao(agenteId, { url, modo });
-  form?.reset();
+  const campo = form?.querySelector<HTMLInputElement>("input[name=link]");
+  if (campo) campo.value = "";
   await reunioes.reler(agenteId);
   invalidarReuniao();
 }
@@ -10656,11 +10657,13 @@ const ACOES: Record<string, (el: HTMLElement) => Promise<void> | void> = {
   },
   // ADA-327: o bot em reuniões.
   "mandar-para-reuniao": (el) => agir(() => mandarParaReuniao(el)),
+  "alternar-participar": (el) => void el.setAttribute("aria-checked", el.getAttribute("aria-checked") === "true" ? "false" : "true"),
   "tirar-da-reuniao": (el) => agir(async () => { await api!.tirarDaReuniao(el.dataset.id ?? ""); invalidarReuniao(); }),
   "modo-da-reuniao": (el) => agir(async () => { await api!.mudarModoDaReuniao(el.dataset.id ?? "", el.dataset.modo === "participar" ? "participar" : "ouvir"); invalidarReuniao(); }),
   "ver-transcricao-reuniao": (el) => agir(async () => {
     const { falas } = await api!.transcricaoDaReuniao(el.dataset.id ?? "");
-    await confirmarNoReact(document, { idDoTitulo: "transcricao", titulo: "Transcrição", texto: falas.map((f) => `${f.falante}: ${f.texto}`).join("\n"), cancelar: "Fechar", confirmar: "Ok", origem: el });
+    const linhas = falas.map((f) => `${f.falante}: ${f.texto}`);
+    if (await confirmarNoReact(document, { idDoTitulo: "transcricao", titulo: "Transcrição", linhas, cancelar: "Fechar", confirmar: "Copiar", principal: "cancelar", origem: el })) await navigator.clipboard.writeText(linhas.join("\n"));
   }),
   "apagar-transcricao-reuniao": (el) => agir(async () => {
     const sim = await confirmarNoReact(document, { idDoTitulo: "apagar-transcricao", titulo: "Apagar a transcrição?", texto: "As falas são apagadas e não voltam. O resumo fica.", cancelar: "Cancelar", confirmar: "Apagar", origem: el });

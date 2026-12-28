@@ -1,4 +1,6 @@
 import type { RotinaDto } from "../../src/contracts/api.ts";
+import { pedirReunioes, vistaDasReunioes } from "../lib/reunioes.ts";
+import { secaoReunioes } from "./reunioes.ts";
 import type { Estado, NivelGaveta, PerfilCelular, SecaoEspaco, Tela } from "../estado/reducer.ts";
 import { esc, iconeAgente } from "../lib/render.ts";
 import { ICONE } from "../lib/icones.ts";
@@ -31,7 +33,7 @@ export function renderPerfilCelular(estado: Estado): string {
   const nivel = estado.gaveta?.agenteId === a.id ? estado.gaveta.nivel : null;
   if (!nivel) {
     const voltar = `<button type="button" class="gv-icone gv-painel pfc-voltar" data-act="perfil-voltar" aria-label="Voltar" title="Voltar">${ICONE.voltar}</button>`;
-    return `<div class="gv-topo pfc-topo">${voltar}</div><div class="gv-corpo pfc-corpo">${cabecalho(estado, a, dona)}${acoesRapidas(estado, a)}${segundoPlano(estado, a, dona)}${onboarding(estado, a)}${grupos(estado, a, dona)}</div>`;
+    return `<div class="gv-topo pfc-topo">${voltar}</div><div class="gv-corpo pfc-corpo">${cabecalho(estado, a, dona)}${acoesRapidas(estado, a)}${segundoPlano(estado, a, dona)}${onboarding(estado, a)}${grupos(estado, a, dona)}${reunioes(a, dona)}</div>`;
   }
   const n = nivelCelular(estado, a, dona, nivel);
   const pai = paiDoNivel(nivel, true);
@@ -95,6 +97,13 @@ export function saidaDoPerfil(perfil: PerfilCelular | null, para: "origem" | "ch
   if (perfil?.origem === "espaco" && perfil.espaco) return { ...(perfil.voltar ? { navegar: perfil.voltar } : {}), abrirLista: false, abrirEspaco: perfil.espaco, foco: "espaco" };
   if (perfil?.origem === "lista") return { ...(perfil.voltar ? { navegar: perfil.voltar } : {}), abrirLista: true, foco: "linha-do-bot" };
   return { abrirLista: false, foco: "pilula" };
+}
+
+/** ADA-327: a mesma seção Reuniões do painel do computador, na visão geral (só da dona). */
+function reunioes(a: Bot, dona: boolean): string {
+  if (!dona) return "";
+  pedirReunioes(a.id);
+  return secaoReunioes(vistaDasReunioes(a.id), a.id);
 }
 
 // ---- visão geral ----------------------------------------------------------------------------------------------------

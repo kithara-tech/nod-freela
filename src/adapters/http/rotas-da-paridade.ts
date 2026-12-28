@@ -1,3 +1,4 @@
+import type { ClienteRecall } from "../../contracts/cliente-recall.ts";
 import type { RotaNaCatraca } from "../../domain/acoes/paridade.ts";
 import type { Db } from "../../shared/types.ts";
 import { comporApp } from "./compor.ts";
@@ -21,7 +22,11 @@ const ENV_COMPLETO = {
   NOD_LIMPEZA_TASKS: "desligada",
   NOD_VOZ_STT: "falso",
   NOD_VOZ_TTS: "falso",
+  NOD_RECALL_WEBHOOK_SECRET: "whsec_Y2F0cmFjYQ==",
 } as const;
+
+/** ADA-327: as ações de reunião só montam com o serviço; a catraca só lista rotas, então nada é chamado. */
+const SERVICO_DE_REUNIAO = {} as ClienteRecall;
 
 export function paraACatraca(r: Rota): RotaNaCatraca {
   const pessoa = !r.publica && !r.interno && !r.maquina;
@@ -31,7 +36,7 @@ export function paraACatraca(r: Rota): RotaNaCatraca {
 export async function rotasDaParidade(db: Db, envBase: Record<string, string | undefined> = {}): Promise<RotaNaCatraca[]> {
   const todas: RotaNaCatraca[] = [];
   for (const modo of [{}, { NOD_MODO: "compartilhado" }]) {
-    const app = comporApp({ db, env: { ...envBase, ...ENV_COMPLETO, ...modo }, listarPessoas: async () => [] });
+    const app = comporApp({ db, env: { ...envBase, ...ENV_COMPLETO, ...modo }, listarPessoas: async () => [], clienteRecall: SERVICO_DE_REUNIAO });
     try {
       todas.push(...app.rotas.map(paraACatraca), ...(app.contas?.rotas ?? []).map(paraACatraca));
     } finally {

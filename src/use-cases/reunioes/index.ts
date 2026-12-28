@@ -71,7 +71,7 @@ export const mandarBot: CasoDeUso<{ agenteId: string; conversaId?: string | null
   if (!(await deps.repos.reunioes.aceitouAviso(VERSAO_AVISO_REUNIAO))) throw new ErroDeDominio("estado_invalido", { cause: "aceite o aviso de gravação na tela antes de mandar o bot" });
   if ((await deps.repos.reunioes.vivas()) >= TETO_REUNIOES_VIVAS) throw new ErroDeDominio("estado_invalido", { cause: `já há ${TETO_REUNIOES_VIVAS} reuniões em andamento` });
   const entrarEm = typeof input.entrarEm === "number" && input.entrarEm > deps.agora() ? input.entrarEm : null;
-  const conversa = input.conversaId ? await deps.repos.conversas.buscar(input.conversaId) : await deps.repos.conversas.criar({ tipo: "propria", agenteId: agente.id, visibility: "privado" });
+  const conversa = input.conversaId ? await deps.repos.conversas.buscar(input.conversaId) : (await deps.repos.conversas.buscarPropriaDoAgente(agente.id)) ?? (await deps.repos.conversas.criar({ tipo: "propria", agenteId: agente.id, visibility: "privado" }));
   if (!conversa) throw new ErroDeDominio("nao_encontrado", { cause: "conversa" });
   const r = await deps.repos.reunioes.criar({ agenteId: agente.id, conversaId: conversa.id, plataforma: link.plataforma, url: link.exibicao, modo, estado: entrarEm ? "agendada" : "entrando", entrarEm, consentimentoVersao: VERSAO_AVISO_REUNIAO });
   const events = await atualizarCartao(deps, r.id);

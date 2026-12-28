@@ -209,6 +209,8 @@ export function assuntoDe(kind: KindMensagem, payload: PayloadMensagem | null, a
         return "pedido.dispensado";
       case "rotina_execucao":
         return payload.desfecho === "falhou" || payload.desfecho === "bloqueada" || payload.desfecho === "interrompida" ? "rotina.falhou" : "rotina.execucao";
+      case "reuniao":
+        return "reuniao.estado";
       // NOD-313: o card que sugere espaçar ou pausar a rotina fica no chat, como as linhas da rotina.
       case "rotina_evento":
       case "rotina_ritmo":

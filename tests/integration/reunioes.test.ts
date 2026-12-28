@@ -86,6 +86,18 @@ describeIntegracao("ADA-327: bot em reuniões", () => {
       expect([r?.url, r?.estado]).toEqual(["https://us02web.zoom.us/j/1234567890", "entrando"]);
     }));
 
+  it("mandado pelo painel (sem conversa), o cartão cai na conversa que o bot já tem", () =>
+    withRollback(DONA, async (t) => {
+      trx = t;
+      const { agenteId, conversaId } = await agenteComConversa(t, DONA, { nome: "Elis" });
+      await dentro(DONA, (d) => aceitarAvisoDeReuniao(d, { versao: VERSAO_AVISO_REUNIAO }));
+      const { reuniao } = await dentro(DONA, (d) => executar(d, mandarBot, { agenteId, url: LINK }));
+      expect(reuniao.conversaId).toBe(conversaId);
+      // O cartão precisa ficar no chat: aviso sem assunto registrado iria para a Atividade e a dona nunca o veria.
+      const [cartao] = await t<{ assunto: string }[]>`select assunto from mensagens where conversa_id = ${conversaId} and payload->>'kind' = 'reuniao'`;
+      expect(cartao?.assunto).toBe("reuniao.estado");
+    }));
+
   it("o webhook exige assinatura e o bot certo, anda o estado num cartão só e respeita a flag", () =>
     withRollback(DONA, async (t) => {
       const m = await reuniaoNoAr(t);
