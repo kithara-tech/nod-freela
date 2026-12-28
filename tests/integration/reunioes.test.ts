@@ -1,3 +1,4 @@
+import { autoriaAgente } from "../../src/use-cases/autoria-evento.ts";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { criarRecallFalso, type RecallFalso } from "../../src/adapters/recall/falso.ts";
 import { criarOrquestradorDeReunioes } from "../../src/adapters/recall/orquestrar.ts";
@@ -148,7 +149,9 @@ describeIntegracao("ADA-327: bot em reuniões", () => {
       expect(turno.entradaTexto).toContain("Beto: Eu escrevo o post.");
       await dentro(DONA, (d) => d.repos.preferencias.gravar({ experimentos: { quadro: true } }));
       await dentro(DONA, (d) => aplicarLoteQuadro(d, { autor: { tipo: "pessoa" }, anfitriaoId: m.agenteId, executor: "catcher", ops: [{ tipo: "criar_quadro", meta: "Lançar" }] }));
-      await dentro(DONA, async (d) => d.repos.events.gravarComOutbox(await proporTarefasDoResumo(d, turno, "Decidiram lançar.\n\nTAREFAS\n- Escrever o post | Beto | sexta\n- Avisar o time | |\nFIM")));
+      // Como a IA real entrega: a fala já gravada no meio do turno e o texto final vazio.
+      await dentro(DONA, (d) => d.repos.mensagens.criar({ conversaId: turno.conversaId, turnoId: turno.id, autoria: autoriaAgente({ agenteId: turno.agenteId, contaDeExecucao: DONA.pessoaId, executor: "local" }), kind: "texto", texto: "Decidiram lançar.\n\nTAREFAS\n- Escrever o post | Beto | sexta\n- Avisar o time | |\nFIM", confianca: "nao_confiavel" }));
+      await dentro(DONA, async (d) => d.repos.events.gravarComOutbox(await proporTarefasDoResumo(d, turno, "")));
       const tarefas = async () => Number((await t`SELECT count(*)::int AS n FROM quadro_tarefas WHERE owner_id = ${DONA.pessoaId}`)[0]!.n);
       const antes = await tarefas();
       const [semQuadro] = await t<{ n: number }[]>`SELECT count(*)::int AS n FROM decisoes WHERE tipo = 'reuniao' AND conversa_id = ${m.conversaId}`;

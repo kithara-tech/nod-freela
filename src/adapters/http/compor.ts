@@ -3,7 +3,7 @@ import { criarClienteRecall } from "../recall/cliente.ts";
 import { criarOrquestradorDeReunioes } from "../recall/orquestrar.ts";
 import { criarRotasReunioes } from "./rotas/reunioes.ts";
 import { redigirSegredos } from "../../domain/segredos.ts";
-import { proporTarefasDoResumo, reunioesNoChat } from "../../use-cases/reunioes/index.ts";
+import { falaDoTurno, proporTarefasDoResumo, reunioesNoChat } from "../../use-cases/reunioes/index.ts";
 import { criarOAuthPaper, PAPER_MCP, type CredencialPaper } from "../integracoes/paper.ts";
 import { COMANDO_PAPER_NATIVO } from "../../contracts/paper.ts";
 import type { EfeitoAposCommit } from "../../contracts/acoes.ts";
@@ -1179,7 +1179,8 @@ export function comporApp(o: OpcoesCompor): App {
   const responderNaReuniao = async (escopo: Escopo, turnoId: string, fala: string): Promise<void> => {
     const r = await dentro(escopo, (d) => d.repos.reunioes.daMencao(turnoId));
     if (!r?.botExterno || r.modo !== "participar" || r.estado !== "gravando" || !clienteRecall || fonteFlags.avaliar(escopo)["reunioes.bot"] !== true) return;
-    await clienteRecall.mandarNoChat(r.botExterno, redigirSegredos(fala).slice(0, 4000));
+    const dita = await dentro(escopo, (d) => falaDoTurno(d, { id: turnoId, agenteId: r.agenteId }, fala));
+    if (dita.trim()) await clienteRecall.mandarNoChat(r.botExterno, redigirSegredos(dita.trim()).slice(0, 4000));
   };
   const responderNoSlack = criarRespostaNoSlack({ dentro, chaves: cofreEnvelope.chaves, cliente: clienteSlack, agora: relogio });
   const depsPonte: Parameters<typeof criarPonteInterna>[1] = {
@@ -1215,7 +1216,7 @@ export function comporApp(o: OpcoesCompor): App {
     ...(compartilhado ? { depoisDoCommit: (escopo, p) => {
       void responderNoSlack(escopo, p);
       const fala = p.entrega.fala.tipo === "texto" ? p.entrega.fala.texto.trim() : "";
-      if (fala) void responderNaReuniao(escopo, p.entrega.turnoId, fala).catch(() => log("aviso", "reuniao_resposta_falhou", { turno_id: p.entrega.turnoId }));
+      void responderNaReuniao(escopo, p.entrega.turnoId, fala).catch(() => log("aviso", "reuniao_resposta_falhou", { turno_id: p.entrega.turnoId }));
     } } : {}),
     async depoisDeAssentar(d, { entrega, saida }) {
       const turno = saida.turno;
@@ -1231,7 +1232,7 @@ export function comporApp(o: OpcoesCompor): App {
       // NOD-245: o turno adotado que o reinício do servidor derrubou também fica de fora, como o da máquina sem contato).
       events.push(...(await registrarDesfechoDaEntrega(d, turno)));
       // ADA-327: o resumo da reunião que propôs tarefas vira o cartão que a pessoa decide.
-      if (turno.estado === "concluido" && entrega.fala.tipo === "texto") events.push(...(await proporTarefasDoResumo(d, turno, entrega.fala.texto)));
+      if (turno.estado === "concluido") events.push(...(await proporTarefasDoResumo(d, turno, entrega.fala.tipo === "texto" ? entrega.fala.texto : "")));
       // definido em 2026-09-24 (ADR-047): a tarefa delegada (e a retomada dela, depois de um acesso aprovado)
       // também devolve o resultado ao remetente; entregarRespostaPeer segue a cadeia e ignora o resto.
       if ((turno.origem === "peer" || turno.origem === "delegacao" || turno.origem === "retomada") && turno.estado === "concluido" && entrega.fala.tipo === "texto" && entrega.fala.texto.trim() !== "") {

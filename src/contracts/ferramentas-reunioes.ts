@@ -7,7 +7,7 @@ export const FERRAMENTAS_REUNIOES = {
   reunioes: {
     type: "object",
     description:
-      "Reuniões no Meet, Zoom e Teams. entrar: pede para entrar (link; \"das 15h\" = ache o link na agenda antes); abre um cartão e nada entra sem o ok da pessoa. modo \"ouvir\" (padrão) só transcreve; \"participar\" responde no chat da reunião quando mencionado. listar, sair, modo, ler (a transcrição de uma reunião sua), encaminhar (deixa outro bot ler) e apagar_transcricao (cartão).",
+      "Reuniões no Meet, Zoom e Teams. entrar: pede para entrar (link; \"das 15h\" = ache o link na agenda antes); abre um cartão e nada entra sem o ok da pessoa. modo \"ouvir\" (padrão) só transcreve; \"participar\" responde no chat da reunião quando mencionado. listar, sair, modo, ler (a transcrição de uma reunião sua), encaminhar (deixa outro bot ler) e apagar_transcricao (cartão). Para pôr o bot numa reunião use sempre esta ferramenta: não abra o link no navegador.",
     properties: {
       acao: { type: "string", enum: [...ACOES_REUNIOES_CHAT] },
       link: { type: "string", maxLength: 1000, description: "entrar: o link da reunião." },

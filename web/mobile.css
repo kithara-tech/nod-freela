@@ -643,6 +643,9 @@
   /* Rotinas: Nova rotina primeiro; linhas de 64 com o interruptor de 51 × 31 numa área de 52 × 44, ligado em --ink. */
   .pfc-nova { color: var(--ink); margin-bottom: 0; }
   .pfc-grupo + .pfc-grupo, .pfc-grupo + .pfc-vazio, .pfc-grupo + .pfc-erro { margin-top: 24px; }
+  /* ADA-327: Reuniões entre os grupos do perfil, com a mesma margem deles. */
+  .pfc-grupos .gv-reunioes { margin: 24px 16px; width: calc(100% - 32px); box-sizing: border-box; }
+  .pfc-grupos .gv-reunioes input { min-width: 0; flex: 1; }
   .pfc-rotina { position: relative; display: flex; align-items: center; min-height: 64px; padding-right: 8px; }
   .pfc-rotina-abrir { flex: 1; min-width: 0; min-height: 64px; display: flex; flex-direction: column; justify-content: center; gap: 2px; padding: 0 12px 0 16px; border: 0; background: none; color: var(--ink); text-align: left; font: inherit; }
   .pfc-rotina-abrir b { font-size: 16px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

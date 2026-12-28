@@ -5,6 +5,10 @@ import type { ReuniaoDto } from "../../src/contracts/reunioes.ts";
 export type VistaReunioes = { ligado: boolean; indisponivel: string | null; aviso: { versao: number; texto: string }; avisoAceito: boolean; reunioes: ReuniaoDto[] };
 
 const RELER_MS = 15_000;
+const FINAIS: ReadonlySet<ReuniaoDto["estado"]> = new Set(["pronta", "falhou", "cancelada"]);
+/** Com reunião em andamento, o estado muda pelo serviço, sem ação na tela: relê enquanto a seção está à vista. */
+const VIVA_MS = 4_000;
+const agendadas = new Set<string>();
 const vistas = new Map<string, { vista: VistaReunioes | null; lidoEm: number }>();
 let versao = 0;
 let ler: ((agenteId: string) => Promise<VistaReunioes>) | null = null;
@@ -31,7 +35,18 @@ async function buscar(agenteId: string): Promise<void> {
     const vista = await ler(agenteId);
     vistas.set(agenteId, { vista, lidoEm: Date.now() });
     if (JSON.stringify(vista) !== JSON.stringify(antes)) { versao += 1; redesenhar(); }
+    if (vista.reunioes.some((r) => !FINAIS.has(r.estado))) agendar(agenteId);
   } catch {
     // Sem leitura a seção não aparece; a próxima abertura do painel tenta de novo.
   }
+}
+
+function agendar(agenteId: string): void {
+  if (agendadas.has(agenteId)) return;
+  agendadas.add(agenteId);
+  setTimeout(() => {
+    agendadas.delete(agenteId);
+    const pagina = (globalThis as { document?: { querySelector(seletor: string): unknown } }).document;
+    if (pagina?.querySelector(".gv-reunioes")) void buscar(agenteId);
+  }, VIVA_MS);
 }

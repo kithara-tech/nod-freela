@@ -33,7 +33,7 @@ export function renderPerfilCelular(estado: Estado): string {
   const nivel = estado.gaveta?.agenteId === a.id ? estado.gaveta.nivel : null;
   if (!nivel) {
     const voltar = `<button type="button" class="gv-icone gv-painel pfc-voltar" data-act="perfil-voltar" aria-label="Voltar" title="Voltar">${ICONE.voltar}</button>`;
-    return `<div class="gv-topo pfc-topo">${voltar}</div><div class="gv-corpo pfc-corpo">${cabecalho(estado, a, dona)}${acoesRapidas(estado, a)}${segundoPlano(estado, a, dona)}${onboarding(estado, a)}${grupos(estado, a, dona)}${reunioes(a, dona)}</div>`;
+    return `<div class="gv-topo pfc-topo">${voltar}</div><div class="gv-corpo pfc-corpo">${cabecalho(estado, a, dona)}${acoesRapidas(estado, a)}${segundoPlano(estado, a, dona)}${onboarding(estado, a)}${grupos(estado, a, dona)}</div>`;
   }
   const n = nivelCelular(estado, a, dona, nivel);
   const pai = paiDoNivel(nivel, true);
@@ -213,8 +213,9 @@ function grupos(estado: Estado, a: Bot, dona: boolean): string {
   const computador = dona && !a.semComputador ? linhaDoGrupo(a, "computador", ICONE.monitor, "Computador", valorComputador(estado, a)) + `<span hidden data-comp-bot="${esc(a.id)}"></span>` : "";
   const ajustes = linhaDoGrupo(a, "ajustes", ICONE.ajustes, "Ajustes", null);
   const g1 = [codigo, rotinas, biblioteca, computador].filter(Boolean).join("");
+  const secaoDeReunioes = reunioes(a, dona);
   const excluir = dona && a.papel !== "nod" ? `<div class="pfc-grupo"><button type="button" class="pfc-linha pfc-excluir" data-act="perfil-excluir" data-id="${esc(a.id)}" aria-haspopup="dialog">Excluir bot</button></div>` : "";
-  return `<div class="pfc-grupos"><div class="pfc-grupo">${g1}</div><div class="pfc-grupo">${ajustes}</div>${excluir}</div>`;
+  return `<div class="pfc-grupos"><div class="pfc-grupo">${g1}</div>${secaoDeReunioes}<div class="pfc-grupo">${ajustes}</div>${excluir}</div>`;
 }
 
 // ---- telas das linhas -----------------------------------------------------------------------------------------------

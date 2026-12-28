@@ -186,11 +186,21 @@ export const concluirReuniao: CasoDeUso<{ reuniaoId: string; falas: FalaTranscri
   return { data: { turnoId: t?.turnoId ?? null }, events: [...(await atualizarCartao(deps, r.id)), ...(t?.events ?? [])] };
 };
 
+/**
+ * O que o bot disse no turno. A IA real fala durante o turno e fecha com o texto final vazio: aí vale a última fala
+ * já gravada.
+ */
+export async function falaDoTurno(deps: Deps, turno: { id: string; agenteId: string }, fala: string): Promise<string> {
+  if (fala.trim()) return fala;
+  const id = await deps.repos.mensagens.ultimaFalaDoTurno(turno.id, turno.agenteId);
+  return id ? ((await deps.repos.mensagens.buscar(id))?.texto ?? "") : "";
+}
+
 /** Depois do turno do resumo: o bloco de tarefas sai do texto e vira o cartão que a pessoa decide. */
 export async function proporTarefasDoResumo(deps: Deps, turno: { id: string; agenteId: string; conversaId: string }, fala: string): Promise<RuntimeEvent[]> {
   const r = await deps.repos.reunioes.porTurnoDoResumo(turno.id);
   if (!r) return [];
-  const { resumo, tarefas } = lerTarefasPropostas(fala);
+  const { resumo, tarefas } = lerTarefasPropostas(await falaDoTurno(deps, turno, fala));
   if (tarefas.length === 0) return [];
   const falaId = await deps.repos.mensagens.ultimaFalaDoTurno(turno.id, turno.agenteId);
   // Sem o experimento Quadro ligado não há onde criar: as tarefas ficam escritas no resumo.
