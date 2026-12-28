@@ -1,4 +1,5 @@
 import type { TarefaDto } from "../../src/contracts/tarefa.ts";
+import type { PareamentoSeuChrome, RespostaSeuChrome } from "../../src/contracts/seu-chrome.ts";
 import type { RespostaSeuComputadorTela, RespostaVistaSeuComputador } from "../../src/contracts/seu-computador.ts";
 import type { PreviaDoMoverDto } from "../../src/contracts/previa-mover.ts";
 import type { Prioridade } from "../../src/contracts/quadro-opcoes.ts";
@@ -29,7 +30,7 @@ import type { MaquinasDto } from "../../src/contracts/maquina.ts";
 import type { OpcoesOndeRodaDto } from "../../src/contracts/vm-do-nod.ts";
 import type { OpcoesRemover, PreviaRemoverDto, ResultadoRemoverDto } from "../../src/contracts/remover-computador.ts";
 import type { InstalacaoCriadaDto, InstalacaoSshDto, MetodoSsh } from "../../src/contracts/instalacoes-ssh.ts";
-import type { ConviteDto, EnvioDeConviteDto, EventoDto, LinkDto, PreviaConviteDto, SeletorDto, WorkspaceAtualDto } from "../../src/contracts/workspace-time.ts";
+import type { ConviteDto, EnvioDeConviteDto, EventoDto, LinkDto, ModoCriacaoBotsDto, PedidoLinkDto, PreviaConviteDto, SegurancaWorkspaceDto, SeletorDto, WorkspaceAtualDto } from "../../src/contracts/workspace-time.ts";
 import type { CadastroDto, EntrarDto, EsperaPareamentoDto, EstadoContaDto, EstadoPareamentoDto, ImportarDto, PareamentoAbertoDto, PedirPareamentoDto, RedefinirDto, SessoesDto, TrocarSenhaDto, VerificarDto } from "../../src/contracts/conta.ts";
 import type { ContaNuvemDto, DormirAposMin, MaquinaCriandoDto, TamanhoMaquinaNuvem } from "../../src/contracts/provedor-nuvem.ts";
 import type { CodigoCifrado, ContasIaDto, FrenteAtivaDaConta, IaComConta, LoginNaMaquina, ModoDasContas, MotivoDaNota } from "../../src/contracts/contas-ia.ts";
@@ -55,6 +56,7 @@ import type { ExecucaoRotina } from "../../src/contracts/rotina.ts";
 import type { MembroSala, Sala } from "../../src/contracts/sala.ts";
 import type { FaixaParada, Turno } from "../../src/contracts/turno.ts";
 import type { ConversaComCursor, CursorDaConversa, RespostaMensagensDesde } from "../../src/contracts/estado-vivo.ts";
+import type { AutonomiaDoQuadroDto } from "../../src/contracts/autonomia.ts";
 import type { ComentarioDto, ComentarioTarefa, EntradaHistoricoDto, GrupoColuna, LinhaMuralDto, LoteQuadro, ModoConversa, QuadroCompartilhadoDto, QuadroDaPessoaDto, QuadroDto, StatusTarefa, TarefaPorCodigoDto } from "../../src/contracts/quadro.ts";
 import type { FiltroImportacao, ImportacaoDto, PreviaDaTela } from "../../src/contracts/quadro-importacao.ts";
 import type { CamposDeLabel, CorLabel } from "../../src/contracts/quadro-labels.ts";
@@ -391,7 +393,7 @@ export function criarApi(escopo: Escopo) {
     quadro: (agenteId: string) => get<{ quadro: QuadroDto | null }>(`agentes/${encodeURIComponent(agenteId)}/quadro`),
     /** NOD-415 (ADR-141): meta e prazo opcionais; meta null tira (fluxo contínuo). */
     criarQuadro: (agenteId: string, campos: { meta?: string | null; prazo?: string | null; nome?: string; projeto?: string | null }) => post<MutacaoQuadro>(`agentes/${encodeURIComponent(agenteId)}/quadro`, campos),
-    editarQuadro: (agenteId: string, campos: { meta?: string | null; prazo?: string | null; nome?: string }) => patch<MutacaoQuadro>(`agentes/${encodeURIComponent(agenteId)}/quadro`, campos),
+    editarQuadro: (agenteId: string, campos: { meta?: string | null; prazo?: string | null; nome?: string; cadencia?: import("../../src/contracts/autonomia.ts").Cadencia }) => patch<MutacaoQuadro>(`agentes/${encodeURIComponent(agenteId)}/quadro`, campos),
     removerQuadro: (agenteId: string) => del<MutacaoQuadro>(`agentes/${encodeURIComponent(agenteId)}/quadro`),
     mudarTarefa: (agenteId: string, tarefaId: string, campos: { status?: StatusTarefa | string; agente?: string | null; titulo?: string; descricao?: string; sem_iniciar?: boolean; parar_anterior?: boolean; prioridade?: Prioridade } & CamposDeLabel) =>
       patch<MutacaoQuadro>(`agentes/${encodeURIComponent(agenteId)}/quadro/tarefas/${encodeURIComponent(tarefaId)}`, campos),
@@ -494,6 +496,8 @@ export function criarApi(escopo: Escopo) {
     compartilhados: () => get<{ quadros: QuadroCompartilhadoDto[] }>("quadros/compartilhados"),
     quadroPorId: (qid: string) => get<{ quadro: QuadroDto }>(`quadros/${encodeURIComponent(qid)}`),
     atividadeDoQuadro: (qid: string) => get<{ linhas: LinhaMuralDto[] }>(`quadros/${encodeURIComponent(qid)}/atividade`),
+    // ADR-205 (fase 1): a Autonomia do quadro (a régua, o painel). Só leitura; `ligada: false` com a flag desligada.
+    autonomiaDoQuadro: (qid: string, o: { em?: number; periodos?: boolean } = {}) => get<{ autonomia: AutonomiaDoQuadroDto }>(`quadros/${encodeURIComponent(qid)}/autonomia${o.em !== undefined || o.periodos ? `?${[o.em !== undefined ? `em=${o.em}` : "", o.periodos ? "periodos=1" : ""].filter(Boolean).join("&")}` : ""}`),
     criarTarefaNoQuadro: (qid: string, campos: { titulo: string; descricao?: string }) => post<MutacaoQuadro>(`quadros/${encodeURIComponent(qid)}/tarefas`, campos),
     mudarTarefaNoQuadro: (qid: string, tarefaId: string, campos: { status?: string; titulo?: string; descricao?: string; excluir?: true } & CamposDeLabel) =>
       patch<MutacaoQuadro>(`quadros/${encodeURIComponent(qid)}/tarefas/${encodeURIComponent(tarefaId)}`, campos),
@@ -769,11 +773,18 @@ export function criarApi(escopo: Escopo) {
     retomar: (id: string, texto?: string) => post<RespostaMutacao>(`decisoes/${id}/retomar`, texto ? { texto } : {}),
     reabrir: (id: string) => post<RespostaMutacao>(`decisoes/${id}/reabrir`),
     dispensar: (id: string) => post<RespostaMutacao>(`decisoes/${id}/dispensar`),
+    /** ADR-205: tira da tela o cartão "o balanço fechou". */
+    dispensarBalanco: (id: string) => post<RespostaMutacao>(`autonomia/balancos/${encodeURIComponent(id)}/dispensar`),
     trilha: (q: string) => get<{ linhas: unknown[] }>(`trilha${q ? `?${q}` : ""}`),
     devCatcher: () => get<{ executor: string; registros: RegistroCatcher[] }>("dev/catcher"),
     chaves: () => get<{ chaves: ChaveMaquinaDto[] }>("maquinas/chaves"),
     /** ADR-197: Ajustes › Seu Mac e o "Tirar" (de um app, de um bot ou de tudo). */
     seuComputador: () => get<RespostaSeuComputadorTela>("seu-computador"),
+    // ADR-208: o Chrome da pessoa, pela extensão do nod.
+    seuChrome: () => get<RespostaSeuChrome>("seu-chrome"),
+    parearSeuChrome: () => post<PareamentoSeuChrome>("seu-chrome/pareamento", {}),
+    usarSeuChrome: (id: string, usar: boolean) => post<RespostaSeuChrome>(`seu-chrome/${encodeURIComponent(id)}/usar`, { usar }),
+    desconectarSeuChrome: (id: string) => post<RespostaSeuChrome>(`seu-chrome/${encodeURIComponent(id)}/desconectar`, {}),
     vistaSeuComputador: (agenteId: string) => get<RespostaVistaSeuComputador>(`agentes/${encodeURIComponent(agenteId)}/seu-computador`),
     tirarDoSeuComputador: (p: { agenteId?: string; appId?: string }) => post<RespostaSeuComputadorTela & { ok: true; saiu: number }>("seu-computador/tirar", p),
     emitirChave: (nome: string) => post<ChaveEmitidaDto>("maquinas/chaves", { nome }),
@@ -990,7 +1001,7 @@ export const workspacesApi = {
   sair: async (sucessor: string | null) => pedir<TrocaDeSessaoDto & { bots: number }>("POST", "/api/conta/workspaces/sair", sucessor ? { sucessor } : {}, await doApp()),
   excluir: async (confirmacao: string) => pedir<TrocaDeSessaoDto & { ok: true }>("POST", "/api/conta/workspaces/excluir", { confirmacao }, await doApp()),
   previa: (token: string) => pedirDeNovoSeCair<PreviaConviteDto>("GET", `/api/conta/convite?t=${encodeURIComponent(token)}`),
-  aceitar: async (o: { token: string } | { conviteId: string }) => pedir<TrocaDeSessaoDto & { tenantId: string; workspace: string; novo: boolean }>("POST", "/api/conta/convite/aceitar", o, await doApp()),
+  aceitar: async (o: { token: string } | { conviteId: string }) => pedir<(TrocaDeSessaoDto & { tenantId: string; workspace: string; novo: boolean; pendente?: false }) | { pendente: true; tenantId: string; workspace: string; pedidoId: string; mensagem: string }>("POST", "/api/conta/convite/aceitar", o, await doApp()),
   recusar: (conviteId: string) => pedir<{ ok: true }>("POST", "/api/conta/convite/recusar", { conviteId }),
   pedirOutro: (token: string) => pedir<{ ok: true }>("POST", "/api/conta/convite/pedir-outro", { token }),
 };
@@ -999,6 +1010,7 @@ export const workspacesApi = {
 export function workspaceAtualApi(tenantId: string) {
   const base = `/api/t/${encodeURIComponent(tenantId)}/workspace`;
   const post = <T>(caminho: string, corpo: unknown = {}) => pedir<T>("POST", `${base}${caminho}`, corpo);
+  const put = <T>(caminho: string, corpo: unknown = {}) => pedir<T>("PUT", `${base}${caminho}`, corpo);
   const id = (x: string) => encodeURIComponent(x);
   return {
     estado: () => pedirDeNovoSeCair<WorkspaceAtualDto>("GET", base),
@@ -1013,6 +1025,12 @@ export function workspaceAtualApi(tenantId: string) {
     passarPosse: (pessoaId: string) => post<{ ok: true }>(`/membros/${id(pessoaId)}/posse`),
     remover: (pessoaId: string) => post<{ ok: true; bots: number }>(`/membros/${id(pessoaId)}/remover`),
     dominio: (ligar: boolean) => post<{ dominio: string | null; ligado: boolean }>("/dominio", { ligar }),
+    seguranca: () => pedirDeNovoSeCair<SegurancaWorkspaceDto & { pedidosLink: PedidoLinkDto[] }>("GET", `${base}/seguranca`),
+    definirDominios: (dominios: readonly string[]) => put<SegurancaWorkspaceDto>("/seguranca/dominios", { dominios }),
+    definirSeguranca: (o: { criacaoBots?: ModoCriacaoBotsDto; linkAprovacao?: boolean; proativas?: boolean; appsRestrito?: boolean; appsPermitidos?: readonly string[] }) => put<SegurancaWorkspaceDto>("/seguranca", o),
+    pedidosLink: () => pedirDeNovoSeCair<{ pedidos: PedidoLinkDto[] }>("GET", `${base}/link/pedidos`),
+    aprovarPedidoLink: (pedidoId: string) => post<{ ok: true; status: "ok" | "ja_membro"; pessoaId: string | null }>(`/link/pedidos/${id(pedidoId)}/aprovar`),
+    recusarPedidoLink: (pedidoId: string) => post<{ ok: true; status: "ok" | "ja_membro"; pessoaId: string | null }>(`/link/pedidos/${id(pedidoId)}/recusar`),
   };
 }
 export type WorkspaceAtualApi = ReturnType<typeof workspaceAtualApi>;
