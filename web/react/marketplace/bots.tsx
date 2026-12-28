@@ -151,12 +151,12 @@ export function Bots({ api, aoFechar }: { api: ApiDosPacotes; aoFechar: () => vo
 
       <h3 className="rx-mk-linha-nome">Importar</h3>
       <form className="rx-mk-linha" onSubmit={(e) => { e.preventDefault(); if (link.trim()) void revisar({ origem: "link", link: link.trim() }); }}>
-        <div className="rx-mk-busca rx-mk-linha-texto"><input type="text" aria-label="Link do GitHub" placeholder="dono/repo, arquivo ou gist do GitHub" value={link} onChange={(e) => setLink(e.target.value)} /></div>
+        <div className="rx-mk-busca rx-mk-busca-bots"><input type="search" aria-label="Link do GitHub" placeholder="dono/repo, arquivo ou gist do GitHub" value={link} onChange={(e) => setLink(e.target.value)} /></div>
         <button type="submit" className="rx-mk-bt rx-mk-baixo" disabled={ocupado || !link.trim()}>Revisar</button>
       </form>
-      <label className="rx-mk-linha-detalhe">ou um arquivo nod-pacote.json{" "}
-        <input type="file" accept="application/json,.json" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void f.text().then((conteudo) => revisar({ origem: "arquivo", nome: f.name, conteudo })); }} />
-      </label>
+      <p className="rx-mk-linha-detalhe">ou <label className="ssh-arquivo">escolha um arquivo nod-pacote.json
+        <input type="file" hidden accept="application/json,.json" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void f.text().then((conteudo) => revisar({ origem: "arquivo", nome: f.name, conteudo })); }} />
+      </label></p>
       {aviso}
 
       {skills.length > 0 ? <h3 className="rx-mk-linha-nome">Skills instaladas</h3> : null}
