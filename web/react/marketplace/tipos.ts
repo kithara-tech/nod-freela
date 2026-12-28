@@ -185,6 +185,8 @@ export type Vista =
 
 /** Como o modal abre (o simulador usa para pular direto a um estado do protótipo). */
 export type InicialDoMarketplace = {
+  /** A área que abre (o padrão é Apps). */
+  area?: "apps" | "bots";
   vista?: Vista;
   busca?: string;
   categoria?: string | null;

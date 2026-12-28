@@ -33,7 +33,7 @@ export function Marketplace({ api, aoFechar, inicial, extra }: PropsDoMarketplac
   const [busca, setBusca] = useState(inicial?.busca ?? "");
   const [categoria, setCategoria] = useState<string | null>(inicial?.categoria ?? null);
   const [todos, setTodos] = useState(false);
-  const [area, setArea] = useState<"apps" | "bots">("apps");
+  const [area, setArea] = useState<"apps" | "bots">(inicial?.area ?? "apps");
   /** Os apps de login que a pessoa mandou conectar daqui: quando conectam, a tela vai sozinha ao "Quem pode usar". */
   const [esperando, setEsperando] = useState<ReadonlySet<string>>(new Set());
   const dialogo = useRef<HTMLDialogElement | null>(null);
