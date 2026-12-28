@@ -577,6 +577,7 @@ export const emitirPlanoTurno: CasoDeUso<EntradaEmitirPlano, PlanoTurno> = async
     semFerramentasDoNod: input.semFerramentasDoNod === true,
     semCriarBots: input.semCriarBots === true || (seguranca.criacaoBots !== "todos" && !podeCriarOuCompartilharBot(papelNoWs, seguranca.criacaoBots)),
     semProativas: !podeEnviarProativa(seguranca),
+    semFerramentas: await deps.repos.reunioes.ehTurnoDeReuniao(turno.id),
     contas: input.contas === true,
     onboardingTexto: input.onboardingTexto === true,
     workspaces: input.workspaces === true,

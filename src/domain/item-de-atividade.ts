@@ -38,6 +38,7 @@ const ROTULO: Readonly<Record<Assunto, string>> = {
   "acessos.mudados": "Mudou quem usa um app",
   "rotina.adiada": "Rotina adiada",
   "slack.mensagem": "Mensagem no Slack",
+  "reuniao.estado": "Reunião",
   "rotina.execucao": "A rotina rodou",
   "agente.criado": "Bot criado",
   "bot.criado": "Criou bots",

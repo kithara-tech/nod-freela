@@ -29,6 +29,8 @@ export interface Deps {
    * do bot excluído). Ausente = quem montou os Deps não roda efeito pós-commit (o efeito se perde, como antes).
    */
   aposCommit?: (efeito: EfeitoAposCommit) => void;
+  /** ADA-327: a flag `reunioes.bot` da pessoa do escopo, com o serviço configurado. Ausente = a ferramenta recusa. */
+  reunioesLigadas?: boolean;
   /**
    * O modelo do bot criado sem modelo pelo `bots.criar` (NOD_MODELO; ausente = "auto"). Mora nos Deps para a tela e o
    * lote do Nod criarem com o mesmo padrão (NOD-391, QA do #563).

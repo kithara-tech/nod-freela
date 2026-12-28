@@ -1,3 +1,4 @@
+import { criarRecallFalso } from "../../src/adapters/recall/falso.ts";
 import { cunharChaveMaquina } from "../../src/services/token-maquina.ts";
 import { execFileSync } from "node:child_process";
 import { appendFileSync, mkdtempSync, rmSync } from "node:fs";
@@ -65,7 +66,7 @@ const PRAZO_DO_FUZZ_MS = Math.max(600_000, N * 10_000);
  */
 const CONFIGURACOES: { nome: string; env: Record<string, string> }[] = [
   { nome: "padrão", env: { NOD_CAPTURA_TELA: "1", NOD_ONBOARDING_TEXTO: "1" } },
-  { nome: "compartilhado + contas + nuvem", env: { NOD_MODO: "compartilhado", NOD_CONTAS: "1", NOD_MINHA_CONTA: "1", NOD_MAQUINA_NUVEM: "gcp", NOD_ONBOARDING_TEXTO: "1", NOD_WORKSPACES: "1" } },
+  { nome: "compartilhado + contas + nuvem", env: { NOD_MODO: "compartilhado", NOD_CONTAS: "1", NOD_MINHA_CONTA: "1", NOD_MAQUINA_NUVEM: "gcp", NOD_ONBOARDING_TEXTO: "1", NOD_WORKSPACES: "1", NOD_FLAGS: JSON.stringify([{ flag: "reunioes.bot", valor: true }]), NOD_RECALL_WEBHOOK_SECRET: `whsec_${Buffer.from("fuzz").toString("base64")}` } },
 ];
 /**
  * NOD-445 (ADR-146): ação sem rota nenhuma (`semRotaDePessoa` fora das de conta, que moram nas rotas públicas de
@@ -190,7 +191,7 @@ for (const [ordem, config] of CONFIGURACOES.entries()) {
       // continuam ativas; só os ticks independentes ficam fora da janela do teste, como os demais laços abaixo.
       // ADR-166: a pessoa do fuzz é admin (NOD_ADMINS), para o `aprovacoes.teto` passar da guarda de admin (sem isso, 403 sempre).
       const pessoaDoFuzz = randomUUID();
-      srv = await servidorCompleto({ pessoaId: pessoaDoFuzz, env: { ...config.env, NOD_HOME: home, NOD_ADMINS: pessoaDoFuzz }, capturador: { capturar: async () => ASSINATURA_PNG }, intervalos: { orquestradorMs: 3_600_000, schedulerMs: 3_600_000, expiracaoMs: 3_600_000, outboxMs: 3_600_000, leaseMs: 3_600_000, disjuntorMs: 3_600_000 } });
+      srv = await servidorCompleto({ clienteRecall: criarRecallFalso(), pessoaId: pessoaDoFuzz, env: { ...config.env, NOD_HOME: home, NOD_ADMINS: pessoaDoFuzz }, capturador: { capturar: async () => ASSINATURA_PNG }, intervalos: { orquestradorMs: 3_600_000, schedulerMs: 3_600_000, expiracaoMs: 3_600_000, outboxMs: 3_600_000, leaseMs: 3_600_000, disjuntorMs: 3_600_000 } });
       sessao = srv.pessoa;
       outraEscopo.tenantId = srv.pessoa.tenantId;
       await srv.dbDono`insert into pessoas (tenant_id, id, nome, iniciais) values (${outraEscopo.tenantId}, ${outraEscopo.pessoaId}, 'Outra do fuzz', 'OF') on conflict do nothing`;
@@ -464,6 +465,12 @@ for (const [ordem, config] of CONFIGURACOES.entries()) {
         }
         return { decisoes, decisaoRetomar: decisaoRetomar.id, propostas, turnos, incidentes: [incidente.id], trabalhos, tarefas, memorias, diarios, contas, chaves, nuvem, logins: [login.id], habilidades: [habilidade.id], chromes };
       });
+      // ADA-327: tirar, mudar modo, encaminhar e apagar só levam o id da reunião; só existem onde o serviço está ligado.
+      const reunioesDoFuzz: string[] = [];
+      if (config.env.NOD_MODO === "compartilhado") {
+        await srv.json("POST", "preferencias/reuniao-consentimento", { versao: 1 });
+        for (const sala of ["abc-defg-hij", "klm-nopq-rst"]) reunioesDoFuzz.push((await srv.json<{ ids: { reuniaoId: string } }>("POST", `agentes/${meu.agente.id}/reunioes`, { url: `https://meet.google.com/${sala}`, modo: "ouvir" })).ids.reuniaoId);
+      }
       const salaDoFuzz = (await srv.json<{ ids: { salaId: string } }>("POST", "salas", { nome: "Sala do fuzz", agenteIds: [meu.agente.id, segundo.agente.id] })).ids.salaId;
       // ADR-195 (Entrega 3): uma chave do cofre (de "outro app", sem teste) para `cofre.trocar_chave`, `cofre.mudar_acesso`
       // e `cofre.remover_chave` passarem da busca (as rotas de um item já guardado só levam ids).
@@ -642,6 +649,21 @@ for (const [ordem, config] of CONFIGURACOES.entries()) {
         const segs = base.caminho.split("/");
         const caminho = segs.map((s, j) => (j > 0 && SEMEADOS[segs[j - 1]!] !== undefined ? encodeURIComponent(SEMEADOS[segs[j - 1]!]!) : s)).join("/");
         plano.casos.splice(i, 0, { ...base, caminho });
+      }
+      // ADA-327: um caso válido de cada ação de reunião, também no começo do plano.
+      const [reuniaoUm, reuniaoDois] = reunioesDoFuzz;
+      if (reuniaoUm && reuniaoDois) {
+        for (const [acao, caminho, corpo] of [
+          ["reunioes.aceitar_aviso", "/preferencias/reuniao-consentimento", { versao: 1 }],
+          ["reunioes.mandar_bot", `/agentes/${meu.agente.id}/reunioes`, { url: "https://meet.google.com/uvw-xyza-bcd", modo: "ouvir" }],
+          ["reunioes.mudar_modo", `/reunioes/${reuniaoUm}/modo`, { modo: "participar" }],
+          ["reunioes.encaminhar", `/reunioes/${reuniaoUm}/encaminhar`, { agenteId: segundo.agente.id }],
+          ["reunioes.apagar_transcricao", `/reunioes/${reuniaoUm}/falas`, null],
+          ["reunioes.tirar_bot", `/reunioes/${reuniaoDois}`, null],
+        ] as const) {
+          const base = plano.casos.find((c) => c.acao === acao);
+          if (base) plano.casos.unshift({ ...base, caminho, entrada: { rotulo: "base plausível", corpo: corpo === null ? null : JSON.stringify(corpo) } });
+        }
       }
       // As labels: cada ação ganha um caso com a label dela no `:lid`, na posição do primeiro caso dela (passa com qualquer
       // semente). O editar fica com a que não sai.

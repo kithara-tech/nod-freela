@@ -40,8 +40,8 @@ export type KindMensagem =
 
 /** Payload tipado por kind: estado de controle nunca se lê do texto (Regra 9, GRUPO.passe-tipado). */
 export type PayloadMensagem =
-  /** ADA-252 (ADR-201): o aviso do workspace no chat; `convite` traz Entrar/Recusar, os outros são uma linha só. */
-  | { kind: "workspace"; tipo: "convite" | "entrou" | "papel" | "posse" | "saiu" | "excluido" | "pedido_link"; workspace: string; tenantId: string; conviteId?: string; pedidoId?: string; papel?: "admin" | "membro"; expiraEm?: number }
+  | { kind: "reuniao"; reuniaoId: string; estado: string; frase: string; modo: "ouvir" | "participar" } // ADA-327: cartão de estado, regravado
+  | { kind: "workspace"; /* ADA-252 (ADR-201): `convite` traz Entrar/Recusar; os outros são uma linha só */ tipo: "convite" | "entrou" | "papel" | "posse" | "saiu" | "excluido" | "pedido_link"; workspace: string; tenantId: string; conviteId?: string; pedidoId?: string; papel?: "admin" | "membro"; expiraEm?: number }
   /** ADR-186 (definido em 2026-11-16): a fala do bot que a mensagem nova da pessoa interrompeu no meio (`parcial` = true). */
   | { kind: "fala_interrompida"; por: "mensagem_nova"; /** O bot retomou depois de responder (pergunta à parte, acréscimo): só pausada. */ retomou?: true }
   | { kind: "boas_vindas"; pergunta?: string; opcoes?: { rotulo: string; texto: string }[] } // botão +, tela 5; as gravadas antes não têm pergunta/opções

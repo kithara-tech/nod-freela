@@ -1,3 +1,4 @@
+import { corpoDaReuniao, verboDaReuniao } from "./card-reuniao.ts";
 import { fonteDoLogin, htmlCartaoAjudaNavegador, htmlCartaoAprovacao, htmlCartaoAprovacaoSemVista, htmlCartaoCodigo, htmlCartaoCombinar, htmlCartaoLogin, htmlCartaoPedidoSemVista, htmlLinhaDoNavegador, htmlLinhaEntrandoEuMesmo, linhaDaRespostaDoNavegador, nomeDoSite, noOuNa, pedidoDoNavegadorNaFala, type PedidoNaFala } from "../lib/navegador-cartoes.ts";
 import { htmlCartaoSeuComputador } from "../lib/seu-computador-cartao.ts";
 import { listaDasColunasParaSuaVez } from "./card-colunas.ts";
@@ -50,6 +51,7 @@ const TIPO_HUMANO: Record<TipoDecisao, string> = {
   credencial: "pedido de chave",
   colunas_quadro: "colunas do quadro",
   importacao_linear: "trazer do Linear",
+  reuniao: "reunião",
   assumir_quadro: "o quadro assume",
   app: "app do bot",
   quadro_exclusao: "excluir quadro",
@@ -92,6 +94,7 @@ const PRAZO_POR_TIPO: Record<TipoDecisao, (em: string, item: Item) => string> = 
   credencial: vence,
   colunas_quadro: nadaMudaSemVoce,
   importacao_linear: nadaMudaSemVoce,
+  reuniao: nadaMudaSemVoce,
   assumir_quadro: nadaMudaSemVoce,
   app: nadaMudaSemVoce,
   quadro_exclusao: nadaMudaSemVoce,
@@ -579,6 +582,11 @@ function renderAcoes(item: Item, aberta: boolean, estado: Pick<Estado, "conector
     case "importacao_linear": {
       const p = item.proposta?.payload.kind === "importacao_linear" ? item.proposta.payload : null;
       return `${p ? previaParaSuaVez(p) : ""}${fila(botao("decidir-proposta", "Trazer", { classe: "pri", id: d.id }), botao("recusar-decisao", "Agora não", { id: d.id }))}`;
+    }
+    // ADA-327: o mesmo corpo do cartão da conversa.
+    case "reuniao": {
+      const p = item.proposta?.payload.kind === "reuniao" ? item.proposta.payload : null;
+      return `<div data-proposta="${esc(d.id)}">${p ? corpoDaReuniao(p) : ""}${fila(botao("decidir-reuniao", p ? verboDaReuniao(p) : "Confirmar", { classe: "pri", id: d.id }), botao("recusar-decisao", "Agora não", { id: d.id }))}</div>`;
     }
     // NOD-422 (PR 2): a lista das rotinas que pausam antes do Assumir.
     case "assumir_quadro": {

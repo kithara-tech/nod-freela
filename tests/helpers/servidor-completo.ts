@@ -60,6 +60,8 @@ export type OpcoesServidorCompleto = {
   revisor?: OpcoesBoot["revisor"];
   /** ADR-200: o Slack falso (vale com `env.NOD_MODO: "compartilhado"` e a flag `canal.slack` em `env.NOD_FLAGS`). */
   clienteSlack?: OpcoesBoot["clienteSlack"];
+  /** ADA-327: o serviço de reunião falso (vale no modo compartilhado, com a flag `reunioes.bot`). */
+  clienteRecall?: OpcoesBoot["clienteRecall"];
 };
 
 /**
@@ -119,6 +121,7 @@ export async function servidorCompleto(o: OpcoesServidorCompleto = {}): Promise<
     assinadorAtualizacaoApp: o.assinadorAtualizacaoApp,
     revisor: o.revisor,
     clienteSlack: o.clienteSlack,
+    clienteRecall: o.clienteRecall,
   });
 
   const sessaoDe = (e: Escopo): SessaoDeTeste => ({ cookie: `nod_sessao=${cunharCookie(e, SEGREDO_DE_TESTE)}`, tenantId: e.tenantId, pessoaId: e.pessoaId });

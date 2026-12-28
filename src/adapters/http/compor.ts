@@ -1,3 +1,9 @@
+import type { ClienteRecall } from "../../contracts/cliente-recall.ts";
+import { criarClienteRecall } from "../recall/cliente.ts";
+import { criarOrquestradorDeReunioes } from "../recall/orquestrar.ts";
+import { criarRotasReunioes } from "./rotas/reunioes.ts";
+import { redigirSegredos } from "../../domain/segredos.ts";
+import { proporTarefasDoResumo, reunioesNoChat } from "../../use-cases/reunioes/index.ts";
 import { criarOAuthPaper, PAPER_MCP, type CredencialPaper } from "../integracoes/paper.ts";
 import { COMANDO_PAPER_NATIVO } from "../../contracts/paper.ts";
 import type { EfeitoAposCommit } from "../../contracts/acoes.ts";
@@ -324,6 +330,8 @@ export type OpcoesCompor = {
   testarChaveDoCofre?: TestarChave;
   /** ADR-200: a Web API do Slack (o falso nos testes e no e2e). */
   clienteSlack?: ClienteSlack;
+  /** ADA-327: o serviço de bot de reunião; os testes injetam o falso. */
+  clienteRecall?: ClienteRecall;
   computador?: DriverComputador;
   db: Db;
   env: EnvApp;
@@ -497,6 +505,11 @@ export function comporApp(o: OpcoesCompor): App {
     testar: o.testarChaveDoCofre ?? criarTestarChave(),
   };
   const clienteSlack: ClienteSlack = o.clienteSlack ?? criarClienteSlack();
+  // ADA-327: sem chave não há cliente; o recurso fica indisponível com o motivo escrito, nunca cai num falso.
+  const urlPublicaRecall = env.NOD_URL_PUBLICA?.trim().replace(/\/$/, "") ?? "";
+  const clienteRecall: ClienteRecall | null = o.clienteRecall ?? (env.NOD_RECALL_API_KEY?.trim() && urlPublicaRecall.startsWith("https://")
+    ? criarClienteRecall({ chave: env.NOD_RECALL_API_KEY.trim(), regiao: env.NOD_RECALL_REGIAO?.trim() || "eu-central-1", urlEventos: `${urlPublicaRecall}/api/recall/eventos` })
+    : null);
   let registryLigado: Registry | null = null;
   let inventarioInicial: Inventario | null = null;
   // medido em 2026-09-16 (e2e:haiku): GET inventario entre o listen e a sonda do boot cacheava 'ausente: servidor ainda
@@ -549,7 +562,7 @@ export function comporApp(o: OpcoesCompor): App {
     return tenants.get(pessoaId) ?? null;
   }
 
-  const useCases: UseCasesNod = { lembrar, atualizarPerfil, pedirAcesso: pedirAcessoDoBot, criarRotina, listarRotinasDoAgente, verAgendaPeloAgente, pausarRotinaPeloAgente, reativarRotinaPeloAgente, pausarTodasRotinasPeloAgente, reativarLoteRotinasPeloAgente, atualizarRotinaPeloAgente, excluirRotinaPeloAgente, executarRotinaPeloAgente, pedirAprovacao, pedirAPessoa, passar, encaminhar, semNovidade, pedirABot, verColegas, publicarArtefato, lerArtefato, iniciarTarefa, desligar, anotarEntrevista, concluirEntrevista, proporBot, abrirTask, mandarParaTask, meChameAs, esperarComando, vigiarPr, pararDeVigiarPr, abrirFrentes, mandarParaFrente, devolverResumo, gerirBots, verAppsConectados, registrarRelatoDoNod, criarBots, responderPedido, pedirCredencial, avisarPessoa, mostrarCartoes, abrirConta, buscarConversas, lerConversa, ajustarBarraLateral, gerirQuadro, gerirQuadroEmFases, gerirApps, naoLidosNoChat, decisoesNoChat, gerirTimes, gerirCanvas, gerirAcessos, gerirMaquinas, removerComputador: removerComputadorPeloChat, ajustarNavegador, gerirWorkspace, fecharPedido };
+  const useCases: UseCasesNod = { lembrar, atualizarPerfil, pedirAcesso: pedirAcessoDoBot, criarRotina, listarRotinasDoAgente, verAgendaPeloAgente, pausarRotinaPeloAgente, reativarRotinaPeloAgente, pausarTodasRotinasPeloAgente, reativarLoteRotinasPeloAgente, atualizarRotinaPeloAgente, excluirRotinaPeloAgente, executarRotinaPeloAgente, pedirAprovacao, pedirAPessoa, passar, encaminhar, semNovidade, pedirABot, verColegas, publicarArtefato, lerArtefato, iniciarTarefa, desligar, anotarEntrevista, concluirEntrevista, proporBot, abrirTask, mandarParaTask, meChameAs, esperarComando, vigiarPr, pararDeVigiarPr, abrirFrentes, mandarParaFrente, devolverResumo, gerirBots, verAppsConectados, registrarRelatoDoNod, criarBots, responderPedido, pedirCredencial, avisarPessoa, mostrarCartoes, abrirConta, buscarConversas, lerConversa, ajustarBarraLateral, gerirQuadro, gerirQuadroEmFases, gerirApps, naoLidosNoChat, decisoesNoChat, gerirTimes, reunioesNoChat, gerirCanvas, gerirAcessos, gerirMaquinas, removerComputador: removerComputadorPeloChat, ajustarNavegador, gerirWorkspace, fecharPedido };
 
   // NOD-351: a situação da conta para abrir_conta, lida na transação do turno (sem outra conexão do pool). Liga tarde: as
   // contas nascem depois, sobre `dentro`; false = desligadas, e abrir_conta volta `indisponivel`.
@@ -802,11 +815,16 @@ export function comporApp(o: OpcoesCompor): App {
   let rodarAposCommit: (escopo: Escopo, efeito: EfeitoAposCommit) => Promise<void> = async () => undefined;
   const dentro: DentroDeTx = async (escopo, fn) => {
     const efeitos: EfeitoAposCommit[] = [];
-    const r = await abrirTxEscopada(db, escopo)((trx) => fn({ ...depsDe(trx, escopo), aposCommit: (e) => void efeitos.push(e) }));
+    const r = await abrirTxEscopada(db, escopo)((trx) => fn({ ...depsDe(trx, escopo), reunioesLigadas: clienteRecall !== null && fonteFlags.avaliar(escopo)["reunioes.bot"] === true, aposCommit: (e) => void efeitos.push(e) }));
     // Pelo Nod (e no clique do cartão do lote), a ação já commitou: a falha do efeito vira aviso no log, não erro do lote.
     for (const e of efeitos) await rodarAposCommit(escopo, e).catch((erro: unknown) => log("aviso", "efeito_apos_commit_falhou", { tipo: e.tipo, ...(e.tipo === "desligar_computador" ? { agente_id: e.agenteId } : e.tipo === "remover_computador" ? { maquina_id: e.maquinaId } : e.tipo === "importar_linear" ? { importacao_id: e.importacaoId } : {}), erro: erro instanceof Error ? erro.message : String(erro) }));
     return r;
   };
+  // ADA-327: as chamadas ao serviço de reunião, fora de transação.
+  const reunioes = clienteRecall ? criarOrquestradorDeReunioes({
+    comEventos: (escopo, fn) => dentro(escopo, (d) => executar(d, (dd) => fn(dd), undefined)),
+    cliente: clienteRecall, transcritor: env.NOD_RECALL_TRANSCRICAO === "legendas" ? "legendas" : "recall", executor: () => executorAtual,
+  }) : null;
   // ADR-165 (0170): os passos do run gravados no ponto em que os frames ao vivo saem (publicarDoPlano), com o escopo da dona
   // do turno (autoria.conta_de_execucao = turno.ownerId). O frame turno.atividade sai depois de gravado, com o `seq`.
   const passosVivos = criarPassosVivos({
@@ -1124,6 +1142,11 @@ export function comporApp(o: OpcoesCompor): App {
     if (efeito.tipo === "pedidos_dispensados") { navegadores.pedidosDispensados(escopo, efeito.decisaoIds); return; }
     // ADA-341: o app do Slack segue o perfil do bot em segundo plano (quem salvou não espera o Slack).
     if (efeito.tipo === "slack_aparencia") { void aparenciaNoSlack.sincronizar(escopo, efeito.agenteId, efeito); return; }
+    // ADA-327: o serviço de reunião é chamado em segundo plano; quem pediu não espera.
+    if (efeito.tipo === "reuniao_entrar" || efeito.tipo === "reuniao_sair") {
+      void reunioes?.efeito(escopo, efeito).catch((erro: unknown) => log("erro", "reuniao_efeito_falhou", { reuniao_id: efeito.reuniaoId, erro: erro instanceof Error ? erro.name : "desconhecido" }));
+      return;
+    }
     // NOD-422: a busca do Linear roda em segundo plano (minutos, com progresso); quem confirmou não espera por ela.
     const rodar: RodarNaTx = (fn) => dentro(escopo, async (d) => executar(d, (dd) => fn(dd), undefined));
     void trazerImportacao(rodar, efeito.importacaoId).catch((erro: unknown) => log("erro", "importar_linear_falhou", { importacao_id: efeito.importacaoId, erro: erro instanceof Error ? erro.message : String(erro) }));
@@ -1152,6 +1175,12 @@ export function comporApp(o: OpcoesCompor): App {
    * por Mac no modo compartilhado), para a fila de todas ler o limite novo na hora; a tela recebe `inventario.mudou`.
    */
   const limitesTrocados = new Map<string, number>();
+  // ADA-327: modo participar, a resposta do turno vai para o chat da reunião, depois do commit.
+  const responderNaReuniao = async (escopo: Escopo, turnoId: string, fala: string): Promise<void> => {
+    const r = await dentro(escopo, (d) => d.repos.reunioes.daMencao(turnoId));
+    if (!r?.botExterno || r.modo !== "participar" || r.estado !== "gravando" || !clienteRecall || fonteFlags.avaliar(escopo)["reunioes.bot"] !== true) return;
+    await clienteRecall.mandarNoChat(r.botExterno, redigirSegredos(fala).slice(0, 4000));
+  };
   const responderNoSlack = criarRespostaNoSlack({ dentro, chaves: cofreEnvelope.chaves, cliente: clienteSlack, agora: relogio });
   const depsPonte: Parameters<typeof criarPonteInterna>[1] = {
     services,
@@ -1183,7 +1212,11 @@ export function comporApp(o: OpcoesCompor): App {
     ...(o.redeMs !== undefined ? { redeMs: o.redeMs } : {}),
     fundoLinuxSoVermelha,
     // ADR-200: a fala final do turno de uma conversa do Slack vai para a thread, depois do commit (uma vez só).
-    ...(compartilhado ? { depoisDoCommit: (escopo, p) => void responderNoSlack(escopo, p) } : {}),
+    ...(compartilhado ? { depoisDoCommit: (escopo, p) => {
+      void responderNoSlack(escopo, p);
+      const fala = p.entrega.fala.tipo === "texto" ? p.entrega.fala.texto.trim() : "";
+      if (fala) void responderNaReuniao(escopo, p.entrega.turnoId, fala).catch(() => log("aviso", "reuniao_resposta_falhou", { turno_id: p.entrega.turnoId }));
+    } } : {}),
     async depoisDeAssentar(d, { entrega, saida }) {
       const turno = saida.turno;
       if (!turno || saida.tardia) return [];
@@ -1197,6 +1230,8 @@ export function comporApp(o: OpcoesCompor): App {
       // A rotina (ou a retomada dela) registra o desfecho da janela; a regra mora em registrarDesfechoDaEntrega (NOD-251;
       // NOD-245: o turno adotado que o reinício do servidor derrubou também fica de fora, como o da máquina sem contato).
       events.push(...(await registrarDesfechoDaEntrega(d, turno)));
+      // ADA-327: o resumo da reunião que propôs tarefas vira o cartão que a pessoa decide.
+      if (turno.estado === "concluido" && entrega.fala.tipo === "texto") events.push(...(await proporTarefasDoResumo(d, turno, entrega.fala.texto)));
       // definido em 2026-09-24 (ADR-047): a tarefa delegada (e a retomada dela, depois de um acesso aprovado)
       // também devolve o resultado ao remetente; entregarRespostaPeer segue a cadeia e ignora o resto.
       if ((turno.origem === "peer" || turno.origem === "delegacao" || turno.origem === "retomada") && turno.estado === "concluido" && entrega.fala.tipo === "texto" && entrega.fala.texto.trim() !== "") {
@@ -1986,6 +2021,12 @@ export function comporApp(o: OpcoesCompor): App {
       ...depsL7, chaves: cofreEnvelope.chaves, cliente: clienteSlack, ligadoPara: (escopo) => fonteFlags.avaliar(escopo)["canal.slack"] === true,
       aparencia: (escopo, agenteId) => void aparenciaNoSlack.garantir(escopo, agenteId),
       modo: compartilhado ? "compartilhado" : "local", urlPublica: env.NOD_URL_PUBLICA?.trim().replace(/\/$/, "") ?? "",
+    }),
+    ...criarRotasReunioes({
+      dentro, agora: relogio, ligadoPara: (escopo) => fonteFlags.avaliar(escopo)["reunioes.bot"] === true,
+      indisponivel: !compartilhado ? "reuniões só funcionam no servidor com endereço público" : !reunioes || !env.NOD_RECALL_WEBHOOK_SECRET ? "o serviço de reuniões não está configurado neste servidor" : null,
+      segredoWebhook: env.NOD_RECALL_WEBHOOK_SECRET ?? "", executor: () => executorAtual,
+      concluir: async (escopo, reuniaoId, botExterno) => reunioes?.concluir(escopo, reuniaoId, botExterno),
     }),
     ...criarRotasSalas(depsL7),
     ...criarRotasSuaVez(dentro),

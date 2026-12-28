@@ -68,6 +68,8 @@ import { barraSoComAvatares, comArtigo } from "./lib/navegador-vista.ts";
 import { gravarVistaDasTarefas, telaDasTarefas } from "./lib/vista-das-tarefas.ts";
 import { registrarHabilidades } from "./lib/habilidades.ts";
 import { lerRetornoDoSlack, limparRetornoDoSlack, registrarSlack, retornoComoConsulta, type JanelaSlack, type RetornoSlack } from "./lib/slack.ts";
+import { registrarReunioes, vistaDasReunioes } from "./lib/reunioes.ts";
+import { confirmarNoReact } from "./react/dialogos/confirmar.tsx";
 import type { ModoResposta, QuemFala } from "../src/contracts/slack.ts";
 import type { TipoMemoria } from "../src/contracts/memoria.ts";
 import { criarIasDoMac } from "./lib/ias-do-mac.ts";
@@ -808,6 +810,26 @@ function reservarAbaDoSlack(): JanelaSlack | null {
   if (!aba) return null;
   const reservada = aba;
   return { ir: (url) => { reservada.location.href = url; }, fechar: () => { reservada.close(); } };
+}
+// ADA-327: Reuniões no painel do bot e os botões dos cartões.
+const reunioes = registrarReunioes({ ler: (id) => api!.reunioesDoBot(id), render: () => render() });
+const invalidarReuniao = (): void => dispatch({ tipo: "invalidar", quais: ["sua-vez", ...(conversaAtual() ? [`conversa:${conversaAtual()?.conversaId}` as Invalidacao] : [])] });
+async function mandarParaReuniao(el: HTMLElement): Promise<void> {
+  const agenteId = el.dataset.id ?? "";
+  const form = el.closest<HTMLFormElement>("form[data-reuniao-form]");
+  const url = form?.querySelector<HTMLInputElement>("input[name=link]")?.value.trim() ?? "";
+  const modo = form?.querySelector<HTMLInputElement>("input[name=participar]")?.checked ? "participar" : "ouvir";
+  if (!url) return void mostrarAvisoDesfazer({ texto: "Cole o link da reunião." });
+  const vista = vistaDasReunioes(agenteId);
+  if (vista && !vista.avisoAceito) {
+    const aceitou = await confirmarNoReact(document, { idDoTitulo: "aviso-reuniao", titulo: "Antes de mandar o bot", texto: vista.aviso.texto, cancelar: "Agora não", confirmar: "Aceito", principal: "cancelar", origem: el });
+    if (!aceitou) return;
+    await api!.aceitarAvisoDeReuniao(vista.aviso.versao);
+  }
+  await api!.mandarParaReuniao(agenteId, { url, modo });
+  form?.reset();
+  await reunioes.reler(agenteId);
+  invalidarReuniao();
 }
 const slack = registrarSlack({
   api: () => api,
@@ -10632,6 +10654,27 @@ const ACOES: Record<string, (el: HTMLElement) => Promise<void> | void> = {
     fecharEspaco();
     navegar({ tipo: "conversa", conversaId: nod.conversaId, agenteId: nod.agenteId });
   },
+  // ADA-327: o bot em reuniões.
+  "mandar-para-reuniao": (el) => agir(() => mandarParaReuniao(el)),
+  "tirar-da-reuniao": (el) => agir(async () => { await api!.tirarDaReuniao(el.dataset.id ?? ""); invalidarReuniao(); }),
+  "modo-da-reuniao": (el) => agir(async () => { await api!.mudarModoDaReuniao(el.dataset.id ?? "", el.dataset.modo === "participar" ? "participar" : "ouvir"); invalidarReuniao(); }),
+  "ver-transcricao-reuniao": (el) => agir(async () => {
+    const { falas } = await api!.transcricaoDaReuniao(el.dataset.id ?? "");
+    await confirmarNoReact(document, { idDoTitulo: "transcricao", titulo: "Transcrição", texto: falas.map((f) => `${f.falante}: ${f.texto}`).join("\n"), cancelar: "Fechar", confirmar: "Ok", origem: el });
+  }),
+  "apagar-transcricao-reuniao": (el) => agir(async () => {
+    const sim = await confirmarNoReact(document, { idDoTitulo: "apagar-transcricao", titulo: "Apagar a transcrição?", texto: "As falas são apagadas e não voltam. O resumo fica.", cancelar: "Cancelar", confirmar: "Apagar", origem: el });
+    if (!sim) return;
+    await api!.apagarTranscricao(el.dataset.id ?? "");
+    await reunioes.reler(el.dataset.agente ?? "");
+  }),
+  "decidir-reuniao": (el) => agir(async () => {
+    const card = el.closest<HTMLElement>("[data-proposta]");
+    const selecionados = [...(card?.querySelectorAll<HTMLInputElement>("input[data-reuniao-i]") ?? [])].filter((c) => c.checked).map((c) => Number(c.dataset.reuniaoI));
+    marcarDecidida(el, el.dataset.id);
+    await decidirAprovacaoReconciliando(el.dataset.id ?? "", card?.querySelector("input[data-reuniao-i]") ? { selecionados } : {});
+    invalidarReuniao();
+  }),
   // ADR-082: o card do lote do Nod — manda os índices das ações que ficaram marcadas.
   "decidir-lote": (el) => agir(async () => {
     const card = el.closest<HTMLElement>("[data-proposta]");

@@ -24,6 +24,8 @@ export const FLAGS_CONHECIDAS = {
   "canal.slack": false,
   /** ADR-205: a Autonomia do quadro (a faixa, o painel e a contagem dos casos). Desligada até o primeiro quadro interno. */
   "quadro.autonomia": false,
+  /** ADA-327: o bot em reuniões. Desligada até a conta do serviço e o teste real. */
+  "reunioes.bot": false,
 } as const satisfies Record<string, ValorFlag>;
 
 const NOME = /^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*$/;

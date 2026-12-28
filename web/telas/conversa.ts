@@ -5,6 +5,7 @@ import { textoAberto } from "../lib/textos-abertos.ts";
 import { avisoNaFila } from "../lib/executar-rotina.ts";
 import { renderCardColunas } from "./card-colunas.ts";
 import { renderCardImportacao } from "./card-importacao.ts";
+import { cartaoDeEstado, renderCardDeReuniao } from "./card-reuniao.ts";
 import { renderCardAssumir } from "./card-assumir-quadro.ts";
 import { renderCardApp } from "./card-app.ts";
 import { renderCardQuadroExclusao, renderCardTarefasExclusao } from "./card-quadro-exclusao.ts";
@@ -319,6 +320,7 @@ function corpoMensagem(m: Mensagem, estado: Estado): string {
   if (p?.kind === "tarefa_linha") return linhaDaTarefa(m, p);
   // Lote B das Jornadas da IA (2026-11-22): a linha ou o cartão de um desvio da mensagem (web/telas/desvio.ts).
   if (p?.kind === "desvio") return desvioNaConversa(m, p, { fase: faseDoCartao(m, p.botoes, estado) });
+  if (m.kind === "sistema" && p?.kind === "reuniao") return cartaoDeEstado(p);
   if (m.kind === "sistema") return cartaoRitmoRotina(m) ?? linhaDeIa(m, estado) ?? linhaDaMemoria(m, estado) ?? linhaDoTurnoPreso(m, estado) ?? `<div class="msg-sistema">${paragrafos(m.texto)}</div>`;
   if (p?.kind === "handoff") {
     // definido em 2026-09-24 (ADR-047): a tarefa delegada assina "Taga · por você" — autoria composta (ADR-023).
@@ -942,6 +944,7 @@ function renderProposta(p: Proposta, estado: Estado, propostas: readonly Propost
   if (p.payload.kind === "lote_bots") return renderCardLote(p, p.payload, p.estado === "pendente" && decisaoAbertaDoCard(p, estado) !== null);
   if (p.payload.kind === "colunas_quadro") return renderCardColunas(p, p.payload, p.estado === "pendente" && decisaoAbertaDoCard(p, estado) !== null);
   // NOD-422: a prévia de trazer o time do Linear (a mesma do ⋯ do quadro).
+  if (p.payload.kind === "reuniao") return renderCardDeReuniao(p, p.payload, p.estado === "pendente" && decisaoAbertaDoCard(p, estado) !== null);
   if (p.payload.kind === "importacao_linear") return renderCardImportacao(p, p.payload, p.estado === "pendente" && decisaoAbertaDoCard(p, estado) !== null);
   if (p.payload.kind === "assumir_quadro") return renderCardAssumir(p, p.payload, p.estado === "pendente" && decisaoAbertaDoCard(p, estado) !== null);
   // NOD-445: o card Criar / Ajustar do app pedido pela conversa.

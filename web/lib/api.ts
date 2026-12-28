@@ -1,3 +1,4 @@
+import type { VistaReunioes } from "./reunioes.ts";
 import type { TarefaDto } from "../../src/contracts/tarefa.ts";
 import type { PareamentoSeuChrome, RespostaSeuChrome } from "../../src/contracts/seu-chrome.ts";
 import type { RespostaSeuComputadorTela, RespostaVistaSeuComputador } from "../../src/contracts/seu-computador.ts";
@@ -682,6 +683,14 @@ export function criarApi(escopo: Escopo) {
     ativarRotina: (id: string) => post<RespostaMutacao>(`rotinas/${id}/ativar`),
     // ADR-200 (ADA-318): o bot no Slack (src/adapters/http/rotas/slack.ts), só da dona. Com a flag `canal.slack`
     // desligada as leituras dizem `ligado: false` e as ações dão 403; no servidor local, `disponivel: false`.
+    // ADA-327: o bot em reuniões (src/adapters/http/rotas/reunioes.ts).
+    reunioesDoBot: (agenteId: string) => get<VistaReunioes>(`agentes/${encodeURIComponent(agenteId)}/reunioes`),
+    transcricaoDaReuniao: (id: string) => get<{ falas: { falante: string; texto: string }[] }>(`reunioes/${encodeURIComponent(id)}`),
+    aceitarAvisoDeReuniao: (versao: number) => post<RespostaMutacao>("preferencias/reuniao-consentimento", { versao }),
+    mandarParaReuniao: (agenteId: string, corpo: { url: string; modo: "ouvir" | "participar" }) => post<RespostaMutacao>(`agentes/${encodeURIComponent(agenteId)}/reunioes`, corpo),
+    tirarDaReuniao: (id: string) => del<RespostaMutacao>(`reunioes/${encodeURIComponent(id)}`),
+    mudarModoDaReuniao: (id: string, modo: "ouvir" | "participar") => post<RespostaMutacao>(`reunioes/${encodeURIComponent(id)}/modo`, { modo }),
+    apagarTranscricao: (id: string) => del<RespostaMutacao>(`reunioes/${encodeURIComponent(id)}/falas`),
     slackConfiguracao: () => get<ConfigSlackDto>("slack/configuracao"),
     /** O refresh token do App Configuration Token (xoxe-…): vai do campo direto para cá; nunca vai ao estado nem ao log. */
     guardarConfiguracaoSlack: (refreshToken: string) => post<RespostaMutacao>("slack/configuracao", { refreshToken }),

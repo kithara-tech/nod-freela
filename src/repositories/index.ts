@@ -50,6 +50,7 @@ import { timesRepo } from "./times.repo.ts";
 import { rotinaExecucoesRepo } from "./rotina-execucoes.repo.ts";
 import { rotinaJanelasRepo } from "./rotina-janelas.repo.ts";
 import { rotinaGatilhosRepo } from "./rotina-gatilhos.repo.ts";
+import { reunioesRepo } from "./reunioes.repo.ts";
 import { slackRepo } from "./slack.repo.ts";
 import { rotinaChamadasRepo } from "./rotina-chamadas.repo.ts";
 import { rotinasRepo } from "./rotinas.repo.ts";
@@ -147,6 +148,7 @@ export function criarRepos(conn: Conn, escopo: Escopo): Repos {
     rotinaJanelas: rotinaJanelasRepo(conn, escopo),
     rotinaGatilhos: rotinaGatilhosRepo(conn, escopo),
     slack: slackRepo(conn, escopo),
+    reunioes: reunioesRepo(conn, escopo),
     rotinaChamadas: rotinaChamadasRepo(conn, escopo),
     rotinaExecucoes: rotinaExecucoesRepo(conn, escopo),
     salas: salasRepo(conn, escopo),

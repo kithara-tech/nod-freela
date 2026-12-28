@@ -176,10 +176,10 @@ describe("skill /acao-no-chat (NOD-392)", () => {
     expect(modelo).toContain("lote (só se entra no `gerir_bots`): lote.tipo = via.tipoNoLote, `riscoDe`/`deFora` se o risco muda com o argumento ou depois de conteúdo de fora, o tipo em `TIPOS_ACAO_LOTE` e o `case` em `src/use-cases/gerir-bots.ts`");
     expect(ler("src/use-cases/chamar-ferramenta.ts")).toMatch(/\bgerir_bots: \(/);
     expect(ler("src/use-cases/gerir-bots.ts")).toMatch(/case "[a-z_]+":[\s\S]*?EXECUTORES_BOTS\[/);
-    // o efeito pós-commit: a união tem cinco tipos, e rodarAposCommit desliga o computador, limpa o removido (ADA-245), solta os
+    // o efeito pós-commit: a união tem sete tipos, e rodarAposCommit desliga o computador, limpa o removido (ADA-245), solta os
     // pedidos dispensados do navegador (ADR-191 no navegador, 2026-11-22), leva a aparência ao Slack (ADA-341) e traz a importação do Linear
-    const hoje = 'efeito novo: atualize o "hoje desliga o computador, limpa o computador removido, traz a importação do Linear, solta os pedidos dispensados do navegador e leva a aparência do bot ao app do Slack" da skill e este teste';
-    expect([...ler("src/contracts/acoes.ts").matchAll(/export type EfeitoAposCommit =[\s\S]*?};/g)][0]?.[0].match(/tipo:/g), hoje).toHaveLength(5);
+    const hoje = 'efeito novo: atualize o "hoje desliga o computador, limpa o computador removido, traz a importação do Linear, solta os pedidos dispensados do navegador leva a aparência do bot ao app do Slack e chama o serviço de reunião" da skill e este teste';
+    expect([...ler("src/contracts/acoes.ts").matchAll(/export type EfeitoAposCommit =[\s\S]*?};/g)][0]?.[0].match(/tipo:/g), hoje).toHaveLength(7);
     expect(ler("src/adapters/http/compor.ts"), hoje).toMatch(/rodarAposCommit = [\s\S]*?desligarExcluido[\s\S]*?removerDepoisDoCommit[\s\S]*?pedidosDispensados[\s\S]*?slack_aparencia[\s\S]*?trazerImportacao/);
     expect(ler(".claude/skills/acao-no-chat/SKILL.md"), hoje).toContain("leva a aparência do bot ao app\ndo Slack dele");
     expect(so(plano)).toContain('"Ignorar todas as aprovações" não pula o `pessoa_confirma`');

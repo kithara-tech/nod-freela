@@ -65,6 +65,7 @@ export interface UseCasesNod<Deps> {
   naoLidosNoChat: CasoNod<Deps, "nao_lidos">;
   decisoesNoChat: CasoNod<Deps, "decisoes">;
   gerirTimes: CasoNod<Deps, "gerir_times">;
+  reunioesNoChat: CasoNod<Deps, "reunioes">;
   gerirAcessos: CasoNod<Deps, "gerir_acessos">;
   gerirCanvas: CasoNod<Deps, "gerir_canvas">;
   gerirMaquinas: CasoNod<Deps, "gerir_maquinas">;
