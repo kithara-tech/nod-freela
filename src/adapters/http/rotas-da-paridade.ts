@@ -22,7 +22,7 @@ const ENV_COMPLETO = {
   NOD_LIMPEZA_TASKS: "desligada",
   NOD_VOZ_STT: "falso",
   NOD_VOZ_TTS: "falso",
-  NOD_RECALL_WEBHOOK_SECRET: "whsec_Y2F0cmFjYQ==",
+  NOD_RECALL_WEBHOOK_SECRET: "x",
 } as const;
 
 /** ADA-327: as ações de reunião só montam com o serviço; a catraca só lista rotas, então nada é chamado. */
