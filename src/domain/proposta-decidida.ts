@@ -24,6 +24,8 @@ export function tituloDaProposta(p: Pick<Proposta, "payload">): string {
       return com("Rodar agora", c.resumo);
     case "decisoes_exportacao":
       return com("CSV das decisões", c.agenteNome);
+    case "pacote":
+      return com("Instalar pacote", c.nome);
     case "bot":
       return com("Novo bot", c.nome);
     case "acesso":

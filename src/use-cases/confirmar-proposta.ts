@@ -119,6 +119,7 @@ export const confirmarProposta: CasoDeUso<{ propostaId: string; prazoMs?: number
   if (existente.payload.kind === "quadro_exclusao") throw new ErroDeDominio("estado_invalido", { cause: "excluir o quadro se decide pela decisão do card" });
   // NOD-422 (PR 2): o quadro assume a esteira também (POST decisoes/:id/decidir → decidirAssumirQuadro).
   if (existente.payload.kind === "assumir_quadro") throw new ErroDeDominio("estado_invalido", { cause: "assumir o quadro se decide pela decisão do card" });
+  if (existente.payload.kind === "pacote") throw new ErroDeDominio("estado_invalido", { cause: "o pacote se decide pela decisão do card" });
   if (existente.payload.kind === "app") throw new ErroDeDominio("estado_invalido", { cause: "o app se decide pela decisão do card" });
   // NOD-50: o cartão de credencial só se resolve guardando o valor (POST propostas/:id/credencial) ou recusando; confirmar
   // sem valor não tem o que aplicar.
@@ -168,6 +169,8 @@ export const confirmarProposta: CasoDeUso<{ propostaId: string; prazoMs?: number
     throw new ErroDeDominio("estado_invalido", { cause: "o quadro se decide pela decisão do card" });
   } else if (proposta.payload.kind === "importacao_linear") {
     throw new ErroDeDominio("estado_invalido", { cause: "a importação do Linear se decide pela decisão do card" });
+  } else if (proposta.payload.kind === "pacote") {
+    throw new ErroDeDominio("estado_invalido", { cause: "o pacote se decide pela decisão do card" });
   } else if (proposta.payload.kind === "app") {
     throw new ErroDeDominio("estado_invalido", { cause: "o app se decide pela decisão do card" });
   } else if (proposta.payload.kind === "decisoes_exportacao") {

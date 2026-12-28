@@ -1,0 +1,107 @@
+{
+  "formato": 1,
+  "slug": "nod/atendimento-e-agenda",
+  "nome": "Atendimento e agenda",
+  "descricao": "Um time de dois: um cuida dos clientes e o outro do seu dia.",
+  "autor": {
+    "nome": "nod",
+    "url": "https://github.com/marlonwlv/nod"
+  },
+  "versao": "1.0.0",
+  "nodMinimo": "1.0.0-rc.1",
+  "preco": {
+    "modelo": "gratis"
+  },
+  "permissoes": [],
+  "apps_conectados": [
+    {
+      "slug": "gmail",
+      "nivel": "ler",
+      "motivo": "para o Atendente ler o que precisa",
+      "opcional": true
+    },
+    {
+      "slug": "googlecalendar",
+      "nivel": "ler",
+      "motivo": "para o Secretário ler o que precisa",
+      "opcional": true
+    }
+  ],
+  "ferramentas": [],
+  "tipo": "time",
+  "time": {
+    "bots": [
+      {
+        "nome": "Atendente",
+        "titulo": "Clientes",
+        "descricao": "Lê os e-mails de clientes, separa o que pede resposta e escreve rascunhos no meu tom. Nunca envia sem eu aprovar.",
+        "instrucoes": "",
+        "rotinas": [
+          {
+            "nome": "O que pede resposta hoje",
+            "quando": "Dias úteis, 8:00",
+            "pedido": "Leia os e-mails de clientes que chegaram e liste o que pede resposta hoje, do mais urgente ao menos.",
+            "cron": "0 8 * * 1-5",
+            "fuso": "America/Sao_Paulo"
+          },
+          {
+            "nome": "Avisar quando chegar algo urgente",
+            "quando": "De hora em hora",
+            "pedido": "Confira os e-mails de clientes da última hora e avise só se chegou algo urgente.",
+            "cron": "0 * * * *",
+            "fuso": "America/Sao_Paulo"
+          },
+          {
+            "nome": "Resumo dos clientes da semana",
+            "quando": "Sexta, 17:00",
+            "pedido": "Faça um resumo curto dos clientes que escreveram nesta semana e do que ficou sem resposta.",
+            "cron": "0 17 * * 5",
+            "fuso": "America/Sao_Paulo"
+          }
+        ],
+        "forma": "shape-triangle",
+        "cor": "c-amber"
+      },
+      {
+        "nome": "Secretário",
+        "titulo": "Agenda",
+        "descricao": "Olha minha agenda, prepara cada reunião com o contexto que importa e me lembra do que ficou pendente.",
+        "instrucoes": "",
+        "rotinas": [
+          {
+            "nome": "Meu dia em cinco linhas",
+            "quando": "Todo dia, 7:30",
+            "pedido": "Resuma o meu dia em cinco linhas a partir da agenda.",
+            "cron": "30 7 * * *",
+            "fuso": "America/Sao_Paulo"
+          },
+          {
+            "nome": "Preparar as reuniões do dia",
+            "quando": "Dias úteis, 8:00",
+            "pedido": "Para cada reunião de hoje, prepare o contexto que importa em poucas linhas.",
+            "cron": "0 8 * * 1-5",
+            "fuso": "America/Sao_Paulo"
+          },
+          {
+            "nome": "O que ficou pendente",
+            "quando": "Todo dia, 18:00",
+            "pedido": "Liste o que ficou pendente das reuniões de hoje.",
+            "cron": "0 18 * * *",
+            "fuso": "America/Sao_Paulo"
+          }
+        ],
+        "forma": "shape-circle",
+        "cor": "c-blue"
+      }
+    ],
+    "secoes": [
+      {
+        "nome": "Atendimento e agenda",
+        "bots": [
+          "Atendente",
+          "Secretário"
+        ]
+      }
+    ]
+  }
+}

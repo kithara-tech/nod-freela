@@ -1,0 +1,57 @@
+{
+  "formato": 1,
+  "slug": "nod/revisor",
+  "nome": "Revisor",
+  "descricao": "Lê os pull requests abertos, aponta riscos e sugere comentários. Nada é publicado sem eu aprovar.",
+  "autor": {
+    "nome": "nod",
+    "url": "https://github.com/marlonwlv/nod"
+  },
+  "versao": "1.0.0",
+  "nodMinimo": "1.0.0-rc.1",
+  "preco": {
+    "modelo": "gratis"
+  },
+  "permissoes": [],
+  "apps_conectados": [
+    {
+      "slug": "github",
+      "nivel": "ler",
+      "motivo": "para o Revisor ler o que precisa",
+      "opcional": true
+    }
+  ],
+  "ferramentas": [],
+  "tipo": "bot",
+  "bot": {
+    "nome": "Revisor",
+    "titulo": "Código",
+    "descricao": "Lê os pull requests abertos, aponta riscos e sugere comentários. Nada é publicado sem eu aprovar.",
+    "instrucoes": "",
+    "rotinas": [
+      {
+        "nome": "PRs parados há mais de 2 dias",
+        "quando": "Dias úteis, 9:30",
+        "pedido": "Liste os pull requests abertos parados há mais de dois dias e o que falta em cada um.",
+        "cron": "30 9 * * 1-5",
+        "fuso": "America/Sao_Paulo"
+      },
+      {
+        "nome": "Primeira revisão dos PRs novos",
+        "quando": "Dias úteis, 14:00",
+        "pedido": "Faça a primeira revisão dos pull requests abertos desde a última vez e aponte os riscos.",
+        "cron": "0 14 * * 1-5",
+        "fuso": "America/Sao_Paulo"
+      },
+      {
+        "nome": "O que entrou na semana",
+        "quando": "Sexta, 16:00",
+        "pedido": "Resuma o que entrou na base de código nesta semana.",
+        "cron": "0 16 * * 5",
+        "fuso": "America/Sao_Paulo"
+      }
+    ],
+    "forma": "shape-square",
+    "cor": "c-teal"
+  }
+}

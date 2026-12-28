@@ -1,3 +1,4 @@
+import type { ItemDaGaleria, PacoteEmRevisaoDto, SkillDoBotDto, TipoItemDaGaleria } from "../../src/contracts/galeria.ts";
 import type { TarefaDto } from "../../src/contracts/tarefa.ts";
 import type { PareamentoSeuChrome, RespostaSeuChrome } from "../../src/contracts/seu-chrome.ts";
 import type { RespostaSeuComputadorTela, RespostaVistaSeuComputador } from "../../src/contracts/seu-computador.ts";
@@ -666,6 +667,14 @@ export function criarApi(escopo: Escopo) {
     editarMemoria: (agenteId: string, id: string, campos: { texto?: string; tipo?: TipoMemoria }) => patch<{ memoria: Memoria }>(`agentes/${agenteId}/memoria/${id}`, campos),
     apagarMemoria: (agenteId: string, id: string) => del<RespostaMutacao>(`agentes/${agenteId}/memoria/${id}`),
     confirmarProposta: (id: string) => post<RespostaMutacao>(`propostas/${id}/confirmar`),
+    // ADA-326: galeria, importar, exportar e skills.
+    galeria: (termo: string) => get<{ itens: ItemDaGaleria[] }>(`galeria?q=${encodeURIComponent(termo)}`),
+    revisarPacote: (corpo: unknown) => post<{ ok: true; revisao: PacoteEmRevisaoDto } | { ok: false; motivos: string[] }>("pacotes/revisoes", corpo),
+    instalarPacote: (id: string, hash: string, alvo?: string) => post<{ tipo: TipoItemDaGaleria; bots: { id: string; nome: string }[]; skills: SkillDoBotDto[]; loteId: string | null }>(`pacotes/revisoes/${id}/instalar`, { hash, ...(alvo ? { alvo } : {}) }),
+    exportarPacote: (tipo: TipoItemDaGaleria, id: string) => post<{ arquivo: string }>("pacotes/exportar", { tipo, id }),
+    skillsDoBot: (botId: string) => get<{ skills: SkillDoBotDto[] }>(`agentes/${botId}/skills`),
+    removerSkill: (botId: string, skillId: string) => del<unknown>(`agentes/${botId}/skills/${skillId}`),
+    desfazerSkills: (loteId: string) => post<unknown>(`skills/lotes/${loteId}/desfazer`),
     recusarProposta: (id: string) => post<RespostaMutacao>(`propostas/${id}/recusar`),
     criarRotina: (entrada: { agenteId: string; cron: string; fusoIana: string; instrucao: string; fonte: string; entregavel: string; limitesAprovacao: string; politicaSemDado: string }) => post<RespostaMutacao>("rotinas", entrada),
     executarRotina: (id: string, opcoes?: { confirmar?: boolean }) => post<RespostaMutacao>(`rotinas/${id}/executar`, opcoes?.confirmar ? { confirmar: true } : undefined),

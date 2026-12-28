@@ -1,0 +1,57 @@
+{
+  "formato": 1,
+  "slug": "nod/secretario",
+  "nome": "Secretário",
+  "descricao": "Olha minha agenda, prepara cada reunião com o contexto que importa e me lembra do que ficou pendente.",
+  "autor": {
+    "nome": "nod",
+    "url": "https://github.com/marlonwlv/nod"
+  },
+  "versao": "1.0.0",
+  "nodMinimo": "1.0.0-rc.1",
+  "preco": {
+    "modelo": "gratis"
+  },
+  "permissoes": [],
+  "apps_conectados": [
+    {
+      "slug": "googlecalendar",
+      "nivel": "ler",
+      "motivo": "para o Secretário ler o que precisa",
+      "opcional": true
+    }
+  ],
+  "ferramentas": [],
+  "tipo": "bot",
+  "bot": {
+    "nome": "Secretário",
+    "titulo": "Agenda",
+    "descricao": "Olha minha agenda, prepara cada reunião com o contexto que importa e me lembra do que ficou pendente.",
+    "instrucoes": "",
+    "rotinas": [
+      {
+        "nome": "Meu dia em cinco linhas",
+        "quando": "Todo dia, 7:30",
+        "pedido": "Resuma o meu dia em cinco linhas a partir da agenda.",
+        "cron": "30 7 * * *",
+        "fuso": "America/Sao_Paulo"
+      },
+      {
+        "nome": "Preparar as reuniões do dia",
+        "quando": "Dias úteis, 8:00",
+        "pedido": "Para cada reunião de hoje, prepare o contexto que importa em poucas linhas.",
+        "cron": "0 8 * * 1-5",
+        "fuso": "America/Sao_Paulo"
+      },
+      {
+        "nome": "O que ficou pendente",
+        "quando": "Todo dia, 18:00",
+        "pedido": "Liste o que ficou pendente das reuniões de hoje.",
+        "cron": "0 18 * * *",
+        "fuso": "America/Sao_Paulo"
+      }
+    ],
+    "forma": "shape-circle",
+    "cor": "c-blue"
+  }
+}

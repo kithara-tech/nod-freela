@@ -4673,6 +4673,8 @@ function reposSobre(b: BancoMemoria, escopo: Escopo): Repos {
     // ADR-197 (0187): os apps do computador da pessoa por bot, num Map por banco de mentira.
     seuComputadorApps: seuComputadorEmMemoria(b, escopo),
     seuChrome: reposSoNoPostgres("seuChrome"),
+    // ADA-326 (0208): revisões e skills só existem no Postgres (tests/integration/pacotes.test.ts).
+    pacotes: new Proxy({ skillsAtivas: async () => [] } as Partial<Repos["pacotes"]>, { get: (alvo, m) => (m in alvo ? Reflect.get(alvo, m) : () => { throw new Error(`pacotes.${String(m)} só existe no Postgres`); }) }) as Repos["pacotes"],
     // ADR-200 (0189): o app do Slack de cada bot, as threads, o dedupe e o acesso.
     slack: slackEmMemoria(b, escopo),
     // ADA-319 (0207): políticas de segurança do workspace e papel em memória.

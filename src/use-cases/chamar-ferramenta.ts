@@ -1,4 +1,5 @@
 import type { RuntimeEvent } from "../contracts/evento.ts";
+import { concluirLinkDePacote, conferirLinkDePacote, type BuscaDoLink, type EntradaPacotes } from "./gerir-pacotes.ts";
 import { FERRAMENTAS_NOD, type ContratoFerramentaNod, type NomeFerramentaNod } from "../contracts/ferramentas-nod.ts";
 import type { Confianca } from "../contracts/mensagem.ts";
 import type { MotivoNegacao } from "../contracts/motivos.ts";
@@ -91,6 +92,7 @@ export type EfeitoPendente =
   | { tipo: "importar_canvas"; entrada: Parameters<typeof concluirImportarCanvas>[1]; url: string }
   /** ADA-351: o gerir_apps instalar. A fase 1 conferiu o pedido; a busca do nod-pacote.json no GitHub roda aqui fora. */
   | { tipo: "instalar_app"; entrada: Parameters<typeof concluirInstalarApp>[1]; url: string; repo: string }
+  | { tipo: "buscar_pacote"; entrada: EntradaPacotes; url: string; referencia: string }
   /**
    * ADA-252: o gerir_workspace. A fase 1 conferiu as cercas na tx do turno; o serviço do workspace (o da tela) abre a própria
    * transação e roda aqui fora (NOD-266). Não há fase 2: o desfecho volta direto ao bot (o histórico do workspace é do serviço).
@@ -113,6 +115,7 @@ export type DesfechoEfeito =
   | { tipo: "previa_linear"; busca: Awaited<ReturnType<typeof buscarPreviaNoLinear>> }
   | { tipo: "importar_canvas"; resultado: ResultadoImportarCanvas }
   | { tipo: "instalar_app"; resultado: ResultadoBuscaPacote }
+  | { tipo: "buscar_pacote"; resultado: BuscaDoLink }
   | { tipo: "workspace"; resultado: ResultadoGerirWorkspace };
 
 export const REGRA_CHAMADA = "regra:chamar_ferramenta" as const;
@@ -202,6 +205,7 @@ const DESPACHO: Despacho = {
   mostrar_cartoes: (deps, ctx, args) => deps.useCases[USE_CASE_POR_FERRAMENTA.mostrar_cartoes](deps, { ...ctx, ...args }),
   gerir_quadro: (deps, ctx, args) => deps.useCases[USE_CASE_POR_FERRAMENTA.gerir_quadro](deps, { ...ctx, ...args }),
   gerir_apps: (deps, ctx, args) => deps.useCases[USE_CASE_POR_FERRAMENTA.gerir_apps](deps, { ...ctx, ...args }),
+  pacotes: (deps, ctx, args) => deps.useCases[USE_CASE_POR_FERRAMENTA.pacotes](deps, { ...ctx, ...args }),
   gerir_times: (deps, ctx, args) => deps.useCases[USE_CASE_POR_FERRAMENTA.gerir_times](deps, { ...ctx, ...args }),
   remover_computador: (deps, ctx, args) => deps.useCases[USE_CASE_POR_FERRAMENTA.remover_computador](deps, { ...ctx, ...args }),
   gerir_acessos: (deps, ctx, args) => deps.useCases[USE_CASE_POR_FERRAMENTA.gerir_acessos](deps, { ...ctx, ...args }),
@@ -280,6 +284,14 @@ async function despacharNod(deps: Deps, ctx: ContextoFerramenta, nome: NomeFerra
     const entrada = { ...ctx, ...v.args };
     const r = await conferirInstalarApp(deps, entrada);
     if ("url" in r) return { resultado: { efeito: { tipo: "instalar_app", entrada, url: r.url, repo: r.repo } }, events: [] };
+    saida = r;
+  } else if (nome === "pacotes" && typeof args === "object" && args !== null && (args as { acao?: unknown }).acao === "revisar" && typeof (args as { link?: unknown }).link === "string") {
+    // ADA-326: o link do GitHub é rede, fora da transação (como o gerir_apps instalar).
+    const v = validarArgsNod("pacotes", args);
+    if (!v.ok) return { erros: v.erros };
+    const entrada = { ...ctx, ...v.args };
+    const r = await conferirLinkDePacote(deps, entrada);
+    if ("url" in r) return { resultado: { efeito: { tipo: "buscar_pacote", entrada, url: r.url, referencia: r.referencia } }, events: [] };
     saida = r;
   } else if (nome === "gerir_workspace") {
     // ADA-252: as cercas aqui, na tx do turno; o serviço do workspace (que abre a própria tx) roda como efeito, fora dela.
@@ -622,6 +634,10 @@ export async function executarEfeito(services: Pick<Services, "conectores" | "co
     if (!services.canvas) return { tipo: "importar_canvas", resultado: { ok: false, erro: "a importação não está disponível neste servidor" } };
     return { tipo: "importar_canvas", resultado: await services.canvas.importar(efeito.url) };
   }
+  if (efeito.tipo === "buscar_pacote") {
+    if (!services.pacotes) return { tipo: "buscar_pacote", resultado: { ok: false, erro: "a busca de pacotes não está disponível neste servidor" } };
+    return { tipo: "buscar_pacote", resultado: await services.pacotes.buscar(efeito.url) };
+  }
   if (efeito.tipo === "instalar_app") {
     if (!services.pacotes) return { tipo: "instalar_app", resultado: { ok: false, erro: "a instalação de apps não está disponível neste servidor" } };
     return { tipo: "instalar_app", resultado: await services.pacotes.buscar(efeito.url) };
@@ -680,6 +696,10 @@ export const concluirChamada: CasoDeUso<EntradaConcluirChamada, ResultadoChamada
     const r = await emFases(deps, efeito.entrada, b.ok ? { fase: "aplicar", issues: b.issues } : { fase: "aplicar", falha: { erro: b.erro, detalhe: b.detalhe } });
     if ("buscarLinear" in r) throw new Error("fase 2 do gerir_quadro pediu outra busca");
     return { data: { ok: true, conteudo: JSON.stringify(r.data), confianca: "confiavel" }, events: r.events ?? [] };
+  }
+  if (efeito.tipo === "buscar_pacote" && desfecho.tipo === "buscar_pacote") {
+    const r = await concluirLinkDePacote(deps, efeito.entrada, efeito.referencia, desfecho.resultado);
+    return { data: { ok: true, conteudo: JSON.stringify(r.data), confianca: "nao_confiavel" }, events: r.events };
   }
   if (efeito.tipo === "instalar_app" && desfecho.tipo === "instalar_app") {
     const r = await concluirInstalarApp(deps, efeito.entrada, efeito.repo, desfecho.resultado);

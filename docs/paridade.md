@@ -2,9 +2,24 @@
 
 <!-- Gerado por `npm run paridade` a partir de src/domain/acoes/ (NOD-391, ADR-135). Não edite à mão: a catraca (tests/conformidade/paridade.test.ts) compara. -->
 
-Ações de pessoa que mudam algo: **282**, mais 3 só de leitura. No chat: **99 vivas**, 9 parciais, 120 faltando e 57 que nunca vão para o chat. Piso de vivas: 99.
+Ações de pessoa que mudam algo: **287**, mais 3 só de leitura. No chat: **104 vivas**, 9 parciais, 120 faltando e 57 que nunca vão para o chat. Piso de vivas: 104.
 
 Estados: **vivo** = o chat faz pelo mesmo executor da tela, com teste de contrato; **parcial** = o chat faz, mas diverge ou falta parâmetro; **falta** = a onda dona ainda vai ligar; **nunca** = exceção escrita.
+
+## pacotes
+
+| Ação | O que faz | Risco | No chat | Rotas |
+| --- | --- | --- | --- | --- |
+| `pacotes.exportar` | Exportar um bot, time ou skill | muda | vivo (`pacotes`) | `POST ^\/pacotes\/exportar$` |
+| `pacotes.revisar` | Revisar um pacote antes de instalar | muda | vivo (`pacotes`) | `POST ^\/pacotes\/revisoes$` |
+| `pacotes.instalar` | Instalar o pacote revisado (bots, time ou skill) | pessoa_confirma | vivo (`pacotes`) | `POST ^\/pacotes\/revisoes\/(?<id>[0-9a-f-]{36})\/instalar$` |
+
+## skills
+
+| Ação | O que faz | Risco | No chat | Rotas |
+| --- | --- | --- | --- | --- |
+| `skills.remover` | Tirar uma skill de um bot | muda | vivo (`pacotes`) | `DELETE ^\/agentes\/(?<id>[0-9a-f-]{36})\/skills\/(?<skill>[0-9a-f-]{36})$` |
+| `skills.desfazer` | Desfazer a skill aplicada em todos os bots | muda | vivo (`pacotes`) | `POST ^\/skills\/lotes\/(?<id>[0-9a-f-]{36})\/desfazer$` |
 
 ## bots
 

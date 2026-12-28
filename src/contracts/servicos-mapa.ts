@@ -55,6 +55,7 @@ export const USE_CASE_POR_FERRAMENTA = {
   nao_lidos: "naoLidosNoChat",
   decisoes: "decisoesNoChat",
   gerir_times: "gerirTimes",
+  pacotes: "gerirPacotesNoChat",
   gerir_acessos: "gerirAcessos",
   gerir_canvas: "gerirCanvas",
   gerir_maquinas: "gerirMaquinas",

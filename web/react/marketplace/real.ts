@@ -1,3 +1,4 @@
+import type { ApiDosPacotes } from "./bots.tsx";
 import type { Conector } from "../../../src/contracts/conector.ts";
 import type { Estado } from "../../estado/reducer.ts";
 import type { Api } from "../../lib/api.ts";
@@ -160,7 +161,30 @@ export function criarApiReal(deps: DepsDoMarketplaceReal): ApiDoMarketplace & { 
   const ouvintes = new Set<() => void>();
   let foto: FotoDoMarketplace | null = null;
   const montar = (): FotoDoMarketplace => reaproveitar(foto, montarFoto(deps.estado(), deps.acessos));
+  const chamar = (): Api => {
+    const a = deps.api();
+    if (!a) throw new Error("sem sessão");
+    return a;
+  };
+  const pacotes: ApiDosPacotes = {
+    galeria: async (termo) => (await chamar().galeria(termo)).itens,
+    revisar: (corpo) => chamar().revisarPacote(corpo),
+    instalar: (id, hash, alvo) => chamar().instalarPacote(id, hash, alvo),
+    exportar: (tipo, id) => chamar().exportarPacote(tipo, id),
+    meus: () => {
+      const frota = deps.estado().frota;
+      const pessoa = deps.estado().sessao?.pessoaId;
+      return {
+        bots: (frota?.agentes ?? []).filter((a) => a.ownerId === pessoa && a.dono === "pessoa" && a.papel !== "nod").map((a) => ({ id: a.id, nome: a.nome })),
+        times: (frota?.times ?? []).filter((t) => t.nome !== "" && t.id).map((t) => ({ id: t.id!, nome: t.nome })),
+      };
+    },
+    skills: async (botId) => (await chamar().skillsDoBot(botId)).skills,
+    removerSkill: async (botId, skillId) => void (await chamar().removerSkill(botId, skillId)),
+    desfazerLote: async (loteId) => void (await chamar().desfazerSkills(loteId)),
+  };
   return {
+    pacotes,
     ler() {
       foto ??= montar();
       return foto;

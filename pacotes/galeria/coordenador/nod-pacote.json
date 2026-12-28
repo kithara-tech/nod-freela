@@ -1,0 +1,57 @@
+{
+  "formato": 1,
+  "slug": "nod/coordenador",
+  "nome": "Coordenador",
+  "descricao": "Acompanha as tarefas do time, aponta o que está parado e com quem, e me manda um resumo curto.",
+  "autor": {
+    "nome": "nod",
+    "url": "https://github.com/marlonwlv/nod"
+  },
+  "versao": "1.0.0",
+  "nodMinimo": "1.0.0-rc.1",
+  "preco": {
+    "modelo": "gratis"
+  },
+  "permissoes": [],
+  "apps_conectados": [
+    {
+      "slug": "clickup",
+      "nivel": "ler",
+      "motivo": "para o Coordenador ler o que precisa",
+      "opcional": true
+    }
+  ],
+  "ferramentas": [],
+  "tipo": "bot",
+  "bot": {
+    "nome": "Coordenador",
+    "titulo": "Time",
+    "descricao": "Acompanha as tarefas do time, aponta o que está parado e com quem, e me manda um resumo curto.",
+    "instrucoes": "",
+    "rotinas": [
+      {
+        "nome": "O que está parado e com quem",
+        "quando": "Dias úteis, 9:00",
+        "pedido": "Liste as tarefas do time paradas há mais de dois dias e com quem cada uma está.",
+        "cron": "0 9 * * 1-5",
+        "fuso": "America/Sao_Paulo"
+      },
+      {
+        "nome": "Plano da semana do time",
+        "quando": "Segunda, 8:30",
+        "pedido": "Monte o plano da semana do time a partir das tarefas abertas e dos prazos.",
+        "cron": "30 8 * * 1",
+        "fuso": "America/Sao_Paulo"
+      },
+      {
+        "nome": "O que o time entregou",
+        "quando": "Sexta, 17:00",
+        "pedido": "Resuma o que o time entregou nesta semana.",
+        "cron": "0 17 * * 5",
+        "fuso": "America/Sao_Paulo"
+      }
+    ],
+    "forma": "shape-hex",
+    "cor": "c-purple"
+  }
+}

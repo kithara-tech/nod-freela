@@ -144,3 +144,15 @@ export function validarAtualizacaoRotina(entrada: {
   if (mudou.length === 0 && entrada.mudaAcessos !== true) throw new RotinaInvalida("entrada_invalida", "nenhum campo muda");
   return { normalizada: validarRotinaNormalizada({ ...fundido, agora: entrada.agora, ...(webhook ? { webhook } : {}) }), mudou };
 }
+
+/** ADA-326: o cron e o fuso de um pacote de fora servem para agendar? */
+export function cronValido(cron: string, fusoIana = "America/Sao_Paulo"): boolean {
+  try {
+    assertFusoIana(fusoIana);
+    parseCron5(cron);
+    proximaJanela({ cron, fusoIana, agora: 0 });
+    return true;
+  } catch {
+    return false;
+  }
+}

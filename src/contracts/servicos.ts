@@ -1,3 +1,4 @@
+import type { ItemDaGaleria } from "./galeria.ts";
 import type { CapacidadeConector, Conector } from "./conector.ts";
 import type { JeitoGithub } from "./github.ts";
 import type { FrameSse, TipoFrame } from "./frame.ts";
@@ -90,7 +91,12 @@ export interface ServicesNod<Trx> extends ServicosLinear {
    * ADA-351: a busca do nod-pacote.json de um repositório público do GitHub (o gerir_apps instalar), fora da tx. Devolve o
    * JSON interpretado e a versão deste nod (o `nodMinimo` do pacote é comparado com ela); ausente = instalar recusa.
    */
-  pacotes?: { buscar(url: string): Promise<{ ok: true; bruto: unknown; versaoNod: string } | { ok: false; erro: string }> };
+  pacotes?: {
+    buscar(url: string): Promise<{ ok: true; bruto: unknown; versaoNod: string } | { ok: false; erro: string }>;
+    /** ADA-326: os pacotes de pacotes/galeria e a versão deste servidor, lidos do disco pelo adaptador. */
+    galeria?(): { itens: ItemDaGaleria[]; brutos: ReadonlyMap<string, unknown> };
+    versaoNod?(): string;
+  };
   /**
    * ADA-252 (ADR-201): o serviço do workspace do time, o mesmo das rotas de Ajustes › Pessoas, para o gerir_workspace. Só com
    * NOD_WORKSPACES=1; abre a própria transação, então o chat o chama como efeito, fora da tx do turno (NOD-263, NOD-266).

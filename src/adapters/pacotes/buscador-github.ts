@@ -8,7 +8,7 @@ import { TETO_INSTALAR_BYTES } from "../../domain/instalar-app.ts";
  */
 
 export type ResultadoBusca = { ok: true; bruto: unknown; versaoNod: string } | { ok: false; erro: string };
-const ORIGEM = "https://raw.githubusercontent.com/";
+const ORIGENS = ["https://raw.githubusercontent.com/", "https://gist.githubusercontent.com/"];
 const PRAZO_MS = 10_000;
 
 /** A versão deste nod (o package.json da raiz, lido uma vez). */
@@ -26,7 +26,7 @@ export function criarBuscadorDePacotes(o: { buscar?: typeof fetch; versaoNod?: s
   const versaoNod = o.versaoNod ?? versaoDoNod();
   return {
     async buscar(url) {
-      if (!url.startsWith(ORIGEM)) return { ok: false, erro: "só repositórios do GitHub" };
+      if (!ORIGENS.some((o) => url.startsWith(o))) return { ok: false, erro: "só repositórios do GitHub" };
       let r: Response;
       try {
         r = await buscarHttp(url, { redirect: "manual", signal: AbortSignal.timeout(PRAZO_MS), headers: { accept: "application/json, text/plain" } });

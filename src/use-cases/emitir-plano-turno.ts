@@ -524,7 +524,9 @@ export const emitirPlanoTurno: CasoDeUso<EntradaEmitirPlano, PlanoTurno> = async
   // XUM-11: as diretas de cada app saem do uso do bot nos últimos 30 dias (trilha) e da rotina deste turno. Falha ao ler
   // a trilha não derruba a emissão: o plano sai com as essenciais e a rotina.
   const appsSobDemanda = input.appsSobDemanda && !deOutraPessoa && !doSlack && conectores.length > 0 ? await configDosApps(deps, agente.id, agora, input.appsSobDemanda.teto, ligacao?.rotina.acessos ?? null) : null;
+  const skills = await deps.repos.pacotes.skillsAtivas(agente.id);
   const parcial = montarPlano({
+    ...(skills.length ? { skills: skills.map((s) => ({ nome: s.nome, instrucoes: s.instrucoes })) } : {}),
     ...(doSlack ? { doSlack: true } : {}),
     ...(appsSobDemanda ? { appsSobDemanda } : {}),
     ...(janelaObservada ? { janelaObservada } : {}),

@@ -1,10 +1,11 @@
 import {
   FERRAMENTAS_NATIVAS, FORMATO_PACOTE, IMPLICA, MAX_BOTS_TIME, MAX_PROBLEMAS, MAX_PROFUNDIDADE, NOMES_RESERVADOS, MAX_PERMISSOES, MAX_ROTINAS_BOT, MAX_TELAS, MODELOS_PRECO, MOEDAS_PRECO,
   PERIODOS_ASSINATURA, PERMISSOES_NATIVAS, PERMISSOES_PLATAFORMA, TETO_DESCRICAO, TETO_INSTRUCOES, TETO_PACOTE_BYTES, TETO_TELA_BYTES,
-  TETO_TEXTO_CURTO, TIPOS_PACOTE,
+  TETO_TEXTO_CURTO, TIPOS_PACOTE, TETO_INSTRUCOES_SKILL,
   type AppConectadoPedido, type DecisaoAtualizacao, type InstalacaoPacote, type MoedaPreco, type PacoteNod, type PeriodoAssinatura, type PerfilBotPacote,
-  type PermissaoPedida, type PrecoPacote, type ProblemaPacote, type RotinaPacote, type SecaoTimePacote, type TelaPacote,
+  type PermissaoPedida, type PrecoPacote, type ProblemaPacote, type RotinaPacote, type SecaoTimePacote, type TelaPacote, type SkillPacote,
 } from "../contracts/pacote.ts";
+import { CORES_AGENTE, FORMAS_AGENTE } from "../contracts/agente.ts";
 
 /**
  * O pacote compartilhável (definido em 2026-11-11, ADA-283, ADR-164). Puro (ADR-018): o sha256 chega por parâmetro.
@@ -239,20 +240,43 @@ function lerRotinas(l: Leitor, o: Obj, caminho: string): RotinaPacote[] {
   return l.lista(o, "rotinas", caminho, MAX_ROTINAS_BOT, true).flatMap((v, i) => {
     const aqui = `${caminho}.rotinas[${i}]`;
     if (!ehObj(v)) { l.erro(aqui, "objeto obrigatório"); return []; }
-    l.chaves(v, aqui, ["nome", "quando", "pedido"]);
-    return [{ nome: l.texto(v, "nome", aqui, TETO_TEXTO_CURTO), quando: l.texto(v, "quando", aqui, TETO_TEXTO_CURTO), pedido: l.texto(v, "pedido", aqui, TETO_DESCRICAO, { linhas: true }) }];
+    l.chaves(v, aqui, ["nome", "quando", "pedido", "cron", "fuso"]);
+    const rotina: RotinaPacote = { nome: l.texto(v, "nome", aqui, TETO_TEXTO_CURTO), quando: l.texto(v, "quando", aqui, TETO_TEXTO_CURTO), pedido: l.texto(v, "pedido", aqui, TETO_DESCRICAO, { linhas: true }) };
+    if (v.cron !== undefined) rotina.cron = l.texto(v, "cron", aqui, TETO_TEXTO_CURTO);
+    if (v.fuso !== undefined) rotina.fuso = l.texto(v, "fuso", aqui, 60);
+    return [rotina];
   });
 }
 
 function lerBot(l: Leitor, v: unknown, caminho: string): PerfilBotPacote | null {
   if (!ehObj(v)) { l.erro(caminho, "objeto obrigatório"); return null; }
-  l.chaves(v, caminho, ["nome", "titulo", "descricao", "instrucoes", "rotinas"]);
-  return {
+  l.chaves(v, caminho, ["nome", "titulo", "descricao", "instrucoes", "rotinas", "forma", "cor"]);
+  const bot: PerfilBotPacote = {
     nome: l.texto(v, "nome", caminho, 60),
     titulo: l.texto(v, "titulo", caminho, TETO_TEXTO_CURTO, { vazio: true }),
     descricao: l.texto(v, "descricao", caminho, TETO_DESCRICAO, { linhas: true }),
     instrucoes: l.texto(v, "instrucoes", caminho, TETO_INSTRUCOES, { vazio: true, linhas: true }),
     rotinas: lerRotinas(l, v, caminho),
+  };
+  if (v.forma !== undefined) {
+    if ((FORMAS_AGENTE as readonly unknown[]).includes(v.forma)) bot.forma = v.forma as string;
+    else l.erro(`${caminho}.forma`, "forma de mascote desconhecida");
+  }
+  if (v.cor !== undefined) {
+    if ((CORES_AGENTE as readonly unknown[]).includes(v.cor)) bot.cor = v.cor as string;
+    else l.erro(`${caminho}.cor`, "cor de mascote desconhecida");
+  }
+  return bot;
+}
+
+function lerSkill(l: Leitor, o: Obj): SkillPacote | undefined {
+  const s = l.objeto(o, "skill", "");
+  if (!s) return undefined;
+  l.chaves(s, "skill", ["nome", "descricao", "instrucoes"]);
+  return {
+    nome: l.texto(s, "nome", "skill", 60),
+    descricao: l.texto(s, "descricao", "skill", TETO_DESCRICAO, { linhas: true }),
+    instrucoes: l.texto(s, "instrucoes", "skill", TETO_INSTRUCOES_SKILL, { linhas: true }),
   };
 }
 
@@ -275,12 +299,12 @@ function lerTime(l: Leitor, o: Obj): PacoteNod["time"] {
   return { bots, secoes };
 }
 
-const CHAVES_TOPO = ["formato", "tipo", "slug", "nome", "descricao", "autor", "versao", "nodMinimo", "preco", "permissoes", "apps_conectados", "ferramentas", "nativo", "telas", "bot", "time"] as const;
+const CHAVES_TOPO = ["formato", "tipo", "slug", "nome", "descricao", "autor", "versao", "nodMinimo", "preco", "permissoes", "apps_conectados", "ferramentas", "nativo", "telas", "bot", "time", "skill"] as const;
 
 export type LeituraPacote = { ok: true; pacote: PacoteNod } | { ok: false; problemas: ProblemaPacote[] };
 
 /** Valida o pacote inteiro (o JSON já interpretado) e devolve todos os problemas de uma vez. */
-export function lerPacote(bruto: unknown): LeituraPacote {
+export function lerPacote(bruto: unknown, opcoes: { daGaleria?: boolean } = {}): LeituraPacote {
   const l = new Leitor();
   if (!ehObj(bruto)) return { ok: false, problemas: [{ caminho: "", motivo: "o pacote é um objeto JSON" }] };
   if (bruto.formato !== FORMATO_PACOTE) return { ok: false, problemas: [{ caminho: "formato", motivo: `formato desconhecido; este nod lê o formato ${FORMATO_PACOTE}` }] };
@@ -322,7 +346,8 @@ export function lerPacote(bruto: unknown): LeituraPacote {
   if (nativo !== undefined && typeof nativo !== "boolean") l.erro("nativo", "true ou false");
   const ehNativo = nativo === true;
   if (ehNativo && autorSlug !== AUTOR_RESERVADO) l.erro("nativo", `só os pacotes do próprio nod (autor "${AUTOR_RESERVADO}") são nativos`);
-  if (!ehNativo && autorSlug === AUTOR_RESERVADO && slug !== "") l.erro("slug", `o autor "${AUTOR_RESERVADO}" é reservado aos pacotes do próprio nod`);
+  // ADA-326: os pacotes da galeria são do autor nod e vêm do repositório; o que chega de fora nunca passa `daGaleria`.
+  if (!ehNativo && autorSlug === AUTOR_RESERVADO && slug !== "" && !(opcoes.daGaleria && tipo !== "app")) l.erro("slug", `o autor "${AUTOR_RESERVADO}" é reservado aos pacotes do próprio nod`);
   if (autorSlug !== AUTOR_RESERVADO && NOMES_RESERVADOS.includes(nomeDoApp)) l.erro("slug", `o nome "${nomeDoApp}" é reservado (namespace da plataforma ou app nativo do nod)`);
   if (autorSlug !== AUTOR_RESERVADO && autor.nome.normalize("NFKC").toLocaleLowerCase("pt-BR").trim() === AUTOR_RESERVADO) l.erro("autor.nome", `o autor "${AUTOR_RESERVADO}" é reservado aos pacotes do próprio nod`);
   if (ehNativo && tipo !== "app") l.erro("nativo", "só app é nativo");
@@ -342,8 +367,13 @@ export function lerPacote(bruto: unknown): LeituraPacote {
   const pacote: PacoteNod = { formato: FORMATO_PACOTE, tipo: tipo as PacoteNod["tipo"], slug, nome, descricao, autor, versao, nodMinimo, preco, permissoes, apps_conectados: apps, ferramentas };
   if (ehNativo) pacote.nativo = true;
 
-  const sobra = (k: "telas" | "bot" | "time", quando: string): void => { if (bruto[k] !== undefined) l.erro(k, `só ${quando}`); };
-  if (tipo === "app") {
+  const sobra = (k: "telas" | "bot" | "time" | "skill", quando: string): void => { if (bruto[k] !== undefined) l.erro(k, `só ${quando}`); };
+  if (tipo !== "skill") sobra("skill", "no tipo skill");
+  if (tipo === "skill") {
+    sobra("telas", "no tipo app"); sobra("bot", "no tipo bot"); sobra("time", "no tipo time");
+    const s = lerSkill(l, bruto);
+    if (s) pacote.skill = s;
+  } else if (tipo === "app") {
     sobra("bot", "no tipo bot"); sobra("time", "no tipo time");
     if (ehNativo) sobra("telas", "no app de terceiro (o nativo já tem as telas no nod)");
     else {
