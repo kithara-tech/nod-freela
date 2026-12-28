@@ -464,6 +464,17 @@ for (const [ordem, config] of CONFIGURACOES.entries()) {
         }
         return { decisoes, decisaoRetomar: decisaoRetomar.id, propostas, turnos, incidentes: [incidente.id], trabalhos, tarefas, memorias, diarios, contas, chaves, nuvem, logins: [login.id], habilidades: [habilidade.id], chromes };
       });
+      // ADA-326: instalar, tirar skill e desfazer só levam id (e o hash): sem revisão e skills de verdade, paravam no 404.
+      type Revisao = { revisao: { id: string; hash: string } };
+      type Instalada = { skills: { id: string; agenteId: string }[]; loteId: string | null };
+      const revisar = async (nome: string) => (await srv.json<Revisao>("POST", "pacotes/revisoes", { origem: "galeria", nome })).revisao;
+      const instalar = async (nome: string, alvo?: string) => {
+        const r = await revisar(nome);
+        return srv.json<Instalada>("POST", `pacotes/revisoes/${r.id}/instalar`, { hash: r.hash, ...(alvo ? { alvo } : {}) });
+      };
+      const skillDoMeu = (await instalar("escrita-direta", meu.agente.id)).skills[0]!.id;
+      const loteDeSkill = (await instalar("escrita-direta", "todos")).loteId!;
+      const revisaoPorInstalar = await revisar("revisor");
       const salaDoFuzz = (await srv.json<{ ids: { salaId: string } }>("POST", "salas", { nome: "Sala do fuzz", agenteIds: [meu.agente.id, segundo.agente.id] })).ids.salaId;
       // ADR-195 (Entrega 3): uma chave do cofre (de "outro app", sem teste) para `cofre.trocar_chave`, `cofre.mudar_acesso`
       // e `cofre.remover_chave` passarem da busca (as rotas de um item já guardado só levam ids).
@@ -642,6 +653,15 @@ for (const [ordem, config] of CONFIGURACOES.entries()) {
         const segs = base.caminho.split("/");
         const caminho = segs.map((s, j) => (j > 0 && SEMEADOS[segs[j - 1]!] !== undefined ? encodeURIComponent(SEMEADOS[segs[j - 1]!]!) : s)).join("/");
         plano.casos.splice(i, 0, { ...base, caminho });
+      }
+      // ADA-326: um caso válido de cada uma, no começo do plano (antes de qualquer ação que apague o bot).
+      for (const [acao, caminho, corpo] of [
+        ["pacotes.instalar", `/pacotes/revisoes/${revisaoPorInstalar.id}/instalar`, { hash: revisaoPorInstalar.hash }],
+        ["skills.remover", `/agentes/${meu.agente.id}/skills/${skillDoMeu}`, null],
+        ["skills.desfazer", `/skills/lotes/${loteDeSkill}/desfazer`, null],
+      ] as const) {
+        const base = plano.casos.find((c) => c.acao === acao);
+        if (base) plano.casos.unshift({ ...base, caminho, entrada: { rotulo: "base plausível", corpo: corpo === null ? null : JSON.stringify(corpo) } });
       }
       // As labels: cada ação ganha um caso com a label dela no `:lid`, na posição do primeiro caso dela (passa com qualquer
       // semente). O editar fica com a que não sai.
