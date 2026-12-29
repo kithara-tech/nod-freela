@@ -2,7 +2,7 @@
 
 <!-- Gerado por `npm run paridade` a partir de src/domain/acoes/ (NOD-391, ADR-135). Não edite à mão: a catraca (tests/conformidade/paridade.test.ts) compara. -->
 
-Ações de pessoa que mudam algo: **282**, mais 3 só de leitura. No chat: **99 vivas**, 9 parciais, 120 faltando e 57 que nunca vão para o chat. Piso de vivas: 99.
+Ações de pessoa que mudam algo: **288**, mais 3 só de leitura. No chat: **104 vivas**, 9 parciais, 120 faltando e 58 que nunca vão para o chat. Piso de vivas: 104.
 
 Estados: **vivo** = o chat faz pelo mesmo executor da tela, com teste de contrato; **parcial** = o chat faz, mas diverge ou falta parâmetro; **falta** = a onda dona ainda vai ligar; **nunca** = exceção escrita.
 
@@ -460,6 +460,17 @@ Estados: **vivo** = o chat faz pelo mesmo executor da tela, com teste de contrat
 | `slack.mudar_modo` | Mudar quando o bot responde no Slack | muda | falta (NOD-394) | `PATCH ^\/slack\/bots\/(?<id>[^/]+)\/modo$` |
 | `slack.liberar_pessoa` | Liberar alguém do Slack para falar com o bot | muda | falta (NOD-394) | `POST ^\/slack\/bots\/(?<id>[^/]+)\/liberar$` |
 | `slack.remover` | Tirar o bot do Slack | pessoa_confirma | falta (NOD-394) | `DELETE ^\/slack\/bots\/(?<id>[^/]+)$` |
+
+## reunioes
+
+| Ação | O que faz | Risco | No chat | Rotas |
+| --- | --- | --- | --- | --- |
+| `reunioes.mandar_bot` | Mandar o bot entrar numa reunião | arriscada | vivo (`reunioes`) | `POST ^\/agentes\/(?<id>[^/]+)\/reunioes$` |
+| `reunioes.tirar_bot` | Tirar o bot da reunião | muda | vivo (`reunioes`) | `DELETE ^\/reunioes\/(?<id>[^/]+)$` |
+| `reunioes.mudar_modo` | Trocar entre só ouvir e participar da reunião | muda | vivo (`reunioes`) | `POST ^\/reunioes\/(?<id>[^/]+)\/modo$` |
+| `reunioes.encaminhar` | Deixar outro bot ler a transcrição de uma reunião | muda | vivo (`reunioes`) | `POST ^\/reunioes\/(?<id>[^/]+)\/encaminhar$` |
+| `reunioes.apagar_transcricao` | Apagar a transcrição de uma reunião | arriscada | vivo (`reunioes`) | `DELETE ^\/reunioes\/(?<id>[^/]+)\/falas$` |
+| `reunioes.aceitar_aviso` | Aceitar o aviso de gravação de reuniões | pessoa_confirma | nunca: o consentimento é a resposta da própria pessoa, na tela | `POST ^\/preferencias\/reuniao-consentimento$` |
 
 ## workspace
 

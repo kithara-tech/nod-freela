@@ -1203,6 +1203,7 @@ function reposSobre(b: BancoMemoria, escopo: Escopo): Repos {
         }
         return saida;
       },
+      async trocarTextoDaFala() {},
       async marcarRetomada(turnoId) {
         const pausadas = doTenant(b.mensagens).filter((x) => x.turnoId === turnoId && x.payload?.kind === "fala_interrompida" && !x.payload.retomou);
         for (const m of pausadas) m.payload = { kind: "fala_interrompida", por: "mensagem_nova", retomou: true };
@@ -4675,6 +4676,8 @@ function reposSobre(b: BancoMemoria, escopo: Escopo): Repos {
     seuChrome: reposSoNoPostgres("seuChrome"),
     // ADR-200 (0189): o app do Slack de cada bot, as threads, o dedupe e o acesso.
     slack: slackEmMemoria(b, escopo),
+    // ADA-327: as reuniões só no Postgres; nenhum turno em memória é de reunião.
+    reunioes: new Proxy({}, { get: (_, m) => (m === "ehTurnoDeReuniao" ? async () => false : m === "porTurnoDoResumo" || m === "daMencao" ? async () => null : () => { throw new Error(`reunioes.${String(m)} só existe no Postgres`); }) }) as Repos["reunioes"],
     // ADA-319 (0207): políticas de segurança do workspace e papel em memória.
     segurancaWorkspace: segurancaEmMemoria(b, escopo),
   } satisfies Repos;

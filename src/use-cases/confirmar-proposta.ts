@@ -113,6 +113,7 @@ export const confirmarProposta: CasoDeUso<{ propostaId: string; prazoMs?: number
   // NOD-448: a troca de colunas se decide pela decisão do card (POST decisoes/:id/decidir → decidirColunasDoQuadro).
   if (existente.payload.kind === "colunas_quadro") throw new ErroDeDominio("estado_invalido", { cause: "colunas do quadro se decidem pela decisão do card" });
   // NOD-422: a importação do Linear também (POST decisoes/:id/decidir → decidirImportacaoLinear).
+  if (existente.payload.kind === "reuniao") throw new ErroDeDominio("estado_invalido", { cause: "a reunião se decide pela decisão do card" });
   if (existente.payload.kind === "importacao_linear") throw new ErroDeDominio("estado_invalido", { cause: "a importação do Linear se decide pela decisão do card" });
   // NOD-430: excluir o quadro também (POST decisoes/:id/decidir → decidirQuadroExclusao).
   if (existente.payload.kind === "tarefas_exclusao") throw new ErroDeDominio("estado_invalido", { cause: "excluir tarefas se decide pela decisão do card" });
@@ -168,6 +169,8 @@ export const confirmarProposta: CasoDeUso<{ propostaId: string; prazoMs?: number
     throw new ErroDeDominio("estado_invalido", { cause: "o quadro se decide pela decisão do card" });
   } else if (proposta.payload.kind === "importacao_linear") {
     throw new ErroDeDominio("estado_invalido", { cause: "a importação do Linear se decide pela decisão do card" });
+  } else if (proposta.payload.kind === "reuniao") {
+    throw new ErroDeDominio("estado_invalido", { cause: "a reunião se decide pela decisão do card" });
   } else if (proposta.payload.kind === "app") {
     throw new ErroDeDominio("estado_invalido", { cause: "o app se decide pela decisão do card" });
   } else if (proposta.payload.kind === "decisoes_exportacao") {

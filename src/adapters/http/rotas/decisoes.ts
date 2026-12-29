@@ -1,3 +1,4 @@
+import { decidirCartaoDeReuniao } from "../../../use-cases/reunioes/index.ts";
 import { decidirLoteDeBots } from "../../../use-cases/gerir-bots.ts";
 import { decidirAssumirQuadro } from "../../../use-cases/assumir-quadro.ts";
 import { decidirColunasDoQuadro } from "../../../use-cases/colunas-do-quadro.ts";
@@ -224,6 +225,17 @@ export function criarRotasDecisoes(d: DepsRotasDecisoes): Rota[] {
           const r = await comoDona(ctx.escopo, atual, (deps) => executar(deps, decidirLoteDeBots, { decisaoId: atual.id, recusar: recusada(corpo), selecionados: c.selecionados }));
           ids.feitas = String(r.feitas);
           if (r.falhas > 0) ids.falhas = String(r.falhas);
+          const resposta: RespostaMutacao = { ok: true, ids };
+          ctx.json(200, resposta);
+          return;
+        }
+
+        if (atual.tipo === "reuniao") {
+          // ADA-327: só as marcadas viram tarefa. Só a dona (a reunião e o quadro são dela).
+          if (atual.ownerId !== ctx.escopo.pessoaId) throw new ErroDeDominio("nao_encontrado", { cause: "tarefas da reunião de outra pessoa" });
+          const c = typeof corpo === "object" && corpo !== null ? (corpo as Record<string, unknown>) : {};
+          const r = await comoDona(ctx.escopo, atual, (deps) => executar(deps, decidirCartaoDeReuniao, { decisaoId: atual.id, recusar: recusada(corpo), selecionados: c.selecionados, executor: d.executor ?? "catcher" }));
+          ids.criadas = String(r.criadas);
           const resposta: RespostaMutacao = { ok: true, ids };
           ctx.json(200, resposta);
           return;

@@ -37,6 +37,8 @@ import { maquinasDeTrabalho, opcoesDeMaquina } from "./maquinas.ts";
 import { linhaHistorico, nivelHistorico, nivelVersao, statusDesfazer } from "./historico-perfil.ts";
 import { VAZIO_ROTINAS } from "../lib/rotina-no-chat.ts";
 import { configDoSlack, pedirSlack, telaDoSlack } from "../lib/slack.ts";
+import { pedirReunioes, vistaDasReunioes } from "../lib/reunioes.ts";
+import { secaoReunioes } from "./reunioes.ts";
 import { secaoSlack } from "./slack.ts";
 
 /**
@@ -262,7 +264,8 @@ function abaDetalhes(estado: Estado, a: Bot, dona: boolean): string {
  */
 function secaoCanais(a: Bot): string {
   pedirSlack(a.id);
-  return secaoSlack(configDoSlack(), telaDoSlack(a.id), { id: a.id, nome: a.nome, titulo: a.titulo || undefined, icone: iconeAgente(a, "md") });
+  pedirReunioes(a.id);
+  return secaoReunioes(vistaDasReunioes(a.id), a.id) + secaoSlack(configDoSlack(), telaDoSlack(a.id), { id: a.id, nome: a.nome, titulo: a.titulo || undefined, icone: iconeAgente(a, "md") });
 }
 
 /**

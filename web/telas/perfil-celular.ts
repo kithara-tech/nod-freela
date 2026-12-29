@@ -1,4 +1,6 @@
 import type { RotinaDto } from "../../src/contracts/api.ts";
+import { pedirReunioes, vistaDasReunioes } from "../lib/reunioes.ts";
+import { secaoReunioes } from "./reunioes.ts";
 import type { Estado, NivelGaveta, PerfilCelular, SecaoEspaco, Tela } from "../estado/reducer.ts";
 import { esc, iconeAgente } from "../lib/render.ts";
 import { ICONE } from "../lib/icones.ts";
@@ -95,6 +97,13 @@ export function saidaDoPerfil(perfil: PerfilCelular | null, para: "origem" | "ch
   if (perfil?.origem === "espaco" && perfil.espaco) return { ...(perfil.voltar ? { navegar: perfil.voltar } : {}), abrirLista: false, abrirEspaco: perfil.espaco, foco: "espaco" };
   if (perfil?.origem === "lista") return { ...(perfil.voltar ? { navegar: perfil.voltar } : {}), abrirLista: true, foco: "linha-do-bot" };
   return { abrirLista: false, foco: "pilula" };
+}
+
+/** ADA-327: a mesma seção Reuniões do painel do computador, na visão geral (só da dona). */
+function reunioes(a: Bot, dona: boolean): string {
+  if (!dona) return "";
+  pedirReunioes(a.id);
+  return secaoReunioes(vistaDasReunioes(a.id), a.id);
 }
 
 // ---- visão geral ----------------------------------------------------------------------------------------------------
@@ -204,8 +213,9 @@ function grupos(estado: Estado, a: Bot, dona: boolean): string {
   const computador = dona && !a.semComputador ? linhaDoGrupo(a, "computador", ICONE.monitor, "Computador", valorComputador(estado, a)) + `<span hidden data-comp-bot="${esc(a.id)}"></span>` : "";
   const ajustes = linhaDoGrupo(a, "ajustes", ICONE.ajustes, "Ajustes", null);
   const g1 = [codigo, rotinas, biblioteca, computador].filter(Boolean).join("");
+  const secaoDeReunioes = reunioes(a, dona);
   const excluir = dona && a.papel !== "nod" ? `<div class="pfc-grupo"><button type="button" class="pfc-linha pfc-excluir" data-act="perfil-excluir" data-id="${esc(a.id)}" aria-haspopup="dialog">Excluir bot</button></div>` : "";
-  return `<div class="pfc-grupos"><div class="pfc-grupo">${g1}</div><div class="pfc-grupo">${ajustes}</div>${excluir}</div>`;
+  return `<div class="pfc-grupos"><div class="pfc-grupo">${g1}</div>${secaoDeReunioes}<div class="pfc-grupo">${ajustes}</div>${excluir}</div>`;
 }
 
 // ---- telas das linhas -----------------------------------------------------------------------------------------------

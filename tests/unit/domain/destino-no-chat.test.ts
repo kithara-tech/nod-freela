@@ -13,6 +13,7 @@ const CASOS: readonly { nome: string; kind: KindMensagem; payload: PayloadMensag
   { nome: "boas-vindas", kind: "texto", payload: { kind: "boas_vindas" }, assunto: null },
   { nome: "pergunta", kind: "texto", payload: { kind: "pedido_a_pessoa", decisaoId: "d" }, assunto: null },
   { nome: "resposta", kind: "texto", payload: { kind: "resposta_a_pedido", decisaoId: "d", agenteId: "a", perguntaEm: 1, retomada: false }, assunto: null },
+  { nome: "reunião", kind: "sistema", payload: { kind: "reuniao", reuniaoId: "r", estado: "entrando", frase: "entrando", modo: "ouvir" }, assunto: "reuniao.estado" },
   { nome: "handoff", kind: "handoff", payload: { kind: "handoff", de: "a", para: "b", motivo: "m" }, assunto: "colega.handoff" },
   { nome: "peer_pedido", kind: "texto", payload: { kind: "peer_pedido", conversaOrigemId: "c", turnoOrigemId: "t" }, assunto: "colega.pedido" },
   { nome: "peer_ask", kind: "peer_ask", payload: { kind: "peer_ask", agenteId: "a", nome: "Ada", naoSupervisionado: true, tarefaId: "t" }, assunto: "colega.resposta" },

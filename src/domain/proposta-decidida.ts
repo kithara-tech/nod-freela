@@ -35,6 +35,8 @@ export function tituloDaProposta(p: Pick<Proposta, "payload">): string {
       return com("Mudanças nos bots", c.resumo);
     case "colunas_quadro":
       return com("Colunas do quadro", c.anfitriaoNome);
+    case "reuniao":
+      return com(c.pedido === "tarefas" ? "Tarefas da reunião" : c.pedido === "entrar" ? "Entrar na reunião" : "Apagar a transcrição", c.titulo);
     case "importacao_linear":
       return com("Trazer do Linear", `${c.previa.total} do time ${c.time}`);
     // NOD-445: "Novo app · Vagas".

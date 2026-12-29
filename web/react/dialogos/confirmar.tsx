@@ -19,6 +19,8 @@ export interface Confirmacao {
   /** Um parágrafo; ou `corpo`, o corpo pronto (parágrafos, links). */
   texto?: string;
   corpo?: ReactNode;
+  /** Ou um texto longo, um parágrafo por linha, com rolagem (a transcrição de uma reunião). */
+  linhas?: readonly string[];
   cancelar: string;
   confirmar: string;
   /** O botão principal (o `pri`, por último): a ação (o padrão) ou o Cancelar (o aviso que desaconselha). O foco abre em Cancelar. */
@@ -47,7 +49,7 @@ function DialogoDeConfirmar({ c, responder, sair }: { c: Confirmacao; responder:
         <Dialog.Backdrop className="rx-dlg-fundo" />
         <Dialog.Popup className="bot-dialogo rx-dlg" initialFocus={cancelar} finalFocus={() => destinoAoFechar(c)}>
           <Dialog.Title id={c.idDoTitulo}>{c.titulo}</Dialog.Title>
-          {c.corpo ?? <p>{c.texto}</p>}
+          {c.corpo ?? (c.linhas ? <div className="rx-dlg-linhas" tabIndex={0}>{c.linhas.map((l, i) => <p key={i}>{l}</p>)}</div> : <p>{c.texto}</p>)}
           <div className="acoes">
             {c.principal === "cancelar"
               ? <><Dialog.Close className="bt" data-sim="" onClick={() => responderUmaVez(true)}>{c.confirmar}</Dialog.Close>{" "}<Dialog.Close ref={cancelar} className="bt pri" data-nao="" onClick={() => responderUmaVez(false)}>{c.cancelar}</Dialog.Close></>

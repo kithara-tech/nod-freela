@@ -97,4 +97,7 @@ export type EfeitoAposCommit =
   /** ADR-191 no navegador (2026-11-22): a mensagem nova dispensou estes pedidos; a vista do bot solta o pedido e o controle. */
   | { tipo: "pedidos_dispensados"; decisaoIds: string[] }
   /** ADA-341: o perfil do bot mudou; o app do Slack dele (se houver) recebe o ícone e/ou os textos novos. */
-  | { tipo: "slack_aparencia"; agenteId: string; icone: boolean; textos: boolean };
+  | { tipo: "slack_aparencia"; agenteId: string; icone: boolean; textos: boolean }
+  /** ADA-327: chamadas ao serviço de reunião, sempre fora da transação. A url (com a senha) só passa por aqui. */
+  | { tipo: "reuniao_entrar"; reuniaoId: string; url: string }
+  | { tipo: "reuniao_sair"; reuniaoId: string; botExterno: string };

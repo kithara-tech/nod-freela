@@ -883,6 +883,11 @@ export function mensagensRepo(conn: Conn, escopo: Escopo) {
       return r.count;
     },
 
+    /** ADA-327: o resumo da reunião sai sem o bloco de tarefas, que vira cartão. */
+    async trocarTextoDaFala(id: string, texto: string): Promise<void> {
+      await conn`update mensagens set texto = ${texto} where tenant_id = ${escopo.tenantId} and owner_id = ${escopo.pessoaId} and id = ${id} and kind = 'texto'`;
+    },
+
     async marcarParcial(id: string, parcial: boolean): Promise<boolean> {
       const r = await conn`update mensagens set parcial = ${parcial} where tenant_id = ${escopo.tenantId} and owner_id = ${escopo.pessoaId} and id = ${id}`;
       return r.count === 1;

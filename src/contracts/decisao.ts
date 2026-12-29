@@ -27,6 +27,8 @@ export type TipoDecisao =
   | "tarefas_exclusao"
   /** definido em 2026-11-02 (NOD-422, 0148): trazer um time do Linear para o quadro (a prévia e o Confirmar). */
   | "importacao_linear"
+  /** ADA-327: as tarefas propostas numa reunião. */
+  | "reuniao"
   /** definido em 2026-11-02 (NOD-422, 0148): reservado para o PR 2 (o quadro assume o lugar das rotinas). */
   | "assumir_quadro"
   /** definido em 2026-11-02 (NOD-445, 0145): o card Criar/Ajustar de um app novo do bot (gerir_apps propor). */
@@ -59,7 +61,7 @@ export const TIPOS_DISPENSAVEIS_ABERTOS = ["pergunta", "falta_de_dado", "permiss
  */
 export const TIPOS_DISPENSADOS_AO_SEGUIR = [
   "acesso", "app", "credencial", "perfil", "bot", "lote_bots", "rotina", "rotina_atualizacao", "rotina_exclusao", "rotina_execucao",
-  "colunas_quadro", "quadro_exclusao", "tarefas_exclusao", "importacao_linear", "assumir_quadro", "retomar_turno", "pergunta",
+  "colunas_quadro", "quadro_exclusao", "tarefas_exclusao", "importacao_linear", "reuniao", "assumir_quadro", "retomar_turno", "pergunta",
 ] as const satisfies readonly TipoDecisao[];
 
 export type DesfechoDecisao =

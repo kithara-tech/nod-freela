@@ -34,6 +34,8 @@ export const ASSUNTOS = [
   "rotina.adiada",
   // ADR-200: o que alguém escreveu ao bot no Slack (a thread do Slack é uma conversa própria do bot).
   "slack.mensagem",
+  // ADA-327: o cartão de estado da reunião.
+  "reuniao.estado",
   "rotina.execucao",
   // O bot e o turno.
   "agente.criado",

@@ -202,6 +202,7 @@ const DESPACHO: Despacho = {
   mostrar_cartoes: (deps, ctx, args) => deps.useCases[USE_CASE_POR_FERRAMENTA.mostrar_cartoes](deps, { ...ctx, ...args }),
   gerir_quadro: (deps, ctx, args) => deps.useCases[USE_CASE_POR_FERRAMENTA.gerir_quadro](deps, { ...ctx, ...args }),
   gerir_apps: (deps, ctx, args) => deps.useCases[USE_CASE_POR_FERRAMENTA.gerir_apps](deps, { ...ctx, ...args }),
+  reunioes: (deps, ctx, args) => deps.useCases[USE_CASE_POR_FERRAMENTA.reunioes](deps, { ...ctx, ...args }),
   gerir_times: (deps, ctx, args) => deps.useCases[USE_CASE_POR_FERRAMENTA.gerir_times](deps, { ...ctx, ...args }),
   remover_computador: (deps, ctx, args) => deps.useCases[USE_CASE_POR_FERRAMENTA.remover_computador](deps, { ...ctx, ...args }),
   gerir_acessos: (deps, ctx, args) => deps.useCases[USE_CASE_POR_FERRAMENTA.gerir_acessos](deps, { ...ctx, ...args }),
@@ -294,7 +295,7 @@ async function despacharNod(deps: Deps, ctx: ContextoFerramenta, nome: NomeFerra
   if (nome === "pedir_aprovacao" && typeof data === "object" && data !== null && (data as { estado?: unknown }).estado === "pendente") {
     return { resultado: { aguardar: String((data as { decisao_id: string }).decisao_id) }, events: saida.events ?? [] };
   }
-  const deFora = NOD_DE_CONTEUDO_NAO_CONFIAVEL.has(nome) || leCanvas(nome, args) || (nome === "gerir_workspace" && resultadoDeFora(data as ResultadoGerirWorkspace));
+  const deFora = NOD_DE_CONTEUDO_NAO_CONFIAVEL.has(nome) || (nome === "reunioes" && typeof data === "object" && data !== null && "transcricao" in data) || leCanvas(nome, args) || (nome === "gerir_workspace" && resultadoDeFora(data as ResultadoGerirWorkspace));
   return { resultado: { ok: true, conteudo: JSON.stringify(data), confianca: deFora ? "nao_confiavel" : "confiavel" }, events: saida.events ?? [] };
 }
 

@@ -32,7 +32,8 @@ export async function propagarSessaoDoTurno(
   // ADR-107 (NOD-281): a máquina em que a sessão nasceu (no modo compartilhado o resume só vale nela).
   const maquinaId = turno.machineId ?? null;
   const sessaoDaConversa = !turno.trabalhoId && turno.origem !== "rotina" && turno.origem !== "peer" && turno.origem !== "delegacao" && turno.origem !== "ligacao" && !turno.sobProcuracaoDe
-    && !(turno.origem === "retomada" && ((await rotinaDoTurno(deps.repos, turno.id)) || (await delegacaoDoTurno(deps.repos, turno))));
+    && !(turno.origem === "retomada" && ((await rotinaDoTurno(deps.repos, turno.id)) || (await delegacaoDoTurno(deps.repos, turno))))
+    && !(await deps.repos.reunioes?.ehTurnoDeReuniao?.(turno.id));
   if (sessaoDaConversa) {
     await deps.repos.conversas.atualizarSessaoCli(turno.conversaId, sessaoCli, executor, harness, maquinaId);
     if (contaId) await deps.repos.conversas.definirContaDaSessao(turno.conversaId, contaId);

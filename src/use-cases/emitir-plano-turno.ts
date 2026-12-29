@@ -195,6 +195,10 @@ export const emitirPlanoTurno: CasoDeUso<EntradaEmitirPlano, PlanoTurno> = async
   const conectores = guardados.filter((c) => appPermitidoNoWorkspace(c.slug, seguranca)).map(conectorPublico);
   // ADR-200 (D8): a conversa é uma thread do Slack? Então quem pediu não é a dona (o plano aplica PERFIL_TURNO_SLACK).
   const doSlack = (await deps.repos.slack.threadDaConversa(turno.conversaId)) !== null;
+  // ADA-327: turno de reunião (resumo ou menção no chat dela) não retoma sessão privada nem grava de volta;
+  // na menção do modo participar, a resposta vai ao chat público da reunião e todo contexto privado da dona fica fora.
+  const mencaoDeReuniao = Boolean(await deps.repos.reunioes?.daMencao?.(turno.id));
+  const ehTurnoDeReuniao = mencaoDeReuniao || Boolean(await deps.repos.reunioes?.ehTurnoDeReuniao?.(turno.id));
 
   const inventarioCli = await deps.repos.inventario.buscar(MOTOR_CLI);
   const executor: Executor = input.executor ?? (inventarioCli?.estado === "pronto" ? "local" : "catcher");
@@ -310,7 +314,7 @@ export const emitirPlanoTurno: CasoDeUso<EntradaEmitirPlano, PlanoTurno> = async
   // pedido de colega e no turno a pedido de outra pessoa o plano sai sem lugar nenhum por regra, não por estado: sem marca.
   const navegadorNoPlano = deps.services.navegadores?.disponivel() === true;
   const seuComputadorAgora = deps.services.seuComputador?.disponivel(deps.escopo) ?? null;
-  const lugaresAgora: LugaresDoTurno | null = modo === "peer" || modo === "ligacao" || doSlack || aPedidoDeOutraPessoa(turno.sobProcuracaoDe ?? delegacao?.sobProcuracaoDe ?? null, turno.ownerId) ? null : {
+  const lugaresAgora: LugaresDoTurno | null = modo === "peer" || modo === "ligacao" || doSlack || mencaoDeReuniao || aPedidoDeOutraPessoa(turno.sobProcuracaoDe ?? delegacao?.sobProcuracaoDe ?? null, turno.ownerId) ? null : {
     computador: !temComputador ? "ausente" : computadorFora ? computadorFora.estado : "no_plano",
     navegador: navegadorNoPlano ? "no_plano" : "ausente",
     seuComputador: seuComputadorAgora ? "no_plano" : "ausente",
@@ -334,7 +338,7 @@ export const emitirPlanoTurno: CasoDeUso<EntradaEmitirPlano, PlanoTurno> = async
   const contaDaConversaOk = conversa?.sessaoCli ? await ondeOk(() => deps.repos.conversas.contaDaSessao(turno.conversaId), () => deps.repos.conversas.maquinaDaSessao(turno.conversaId)) : true;
   const sessaoDoTrabalhoCandidata = trabalho && retoma && contaDoTrabalhoOk && input.permitirResume !== false && trabalho.sessaoCli && trabalho.sessaoExecutor === executor && (!escolha || trabalho.sessaoHarness === null || trabalho.sessaoHarness === escolha.harness) ? trabalho.sessaoCli : null;
   const sessaoDoHarness = (escolha ? retoma && conversa?.sessaoHarness === escolha.harness : true) && contaDaConversaOk;
-  const sessaoDaConversaCandidata = !trabalho && sessaoDoHarness && input.permitirResume !== false && turno.origem !== "rotina" && turno.origem !== "peer" && turno.origem !== "ligacao" && ligacao === null && !ehDelegacao && conversa?.tipo !== "sala" && conversa?.sessaoCli && conversa.sessaoExecutor === executor ? conversa.sessaoCli : null;
+  const sessaoDaConversaCandidata = !trabalho && sessaoDoHarness && input.permitirResume !== false && turno.origem !== "rotina" && turno.origem !== "peer" && turno.origem !== "ligacao" && ligacao === null && !ehDelegacao && !ehTurnoDeReuniao && conversa?.tipo !== "sala" && conversa?.sessaoCli && conversa.sessaoExecutor === executor ? conversa.sessaoCli : null;
   // definido em 2026-10-01 (ADR-066): a retomada de rotina ou de pedido de colega volta na sessão DO TURNO que ela
   // continua (nunca na da conversa, pelos motivos acima). Antes ela começava do zero: em 30/09 o Milton, retomado 13
   // min depois de uma aprovação cujo comentário falhou, leu a task, chamou sem_novidade e não refez nem avisou. Com o
@@ -369,7 +373,7 @@ export const emitirPlanoTurno: CasoDeUso<EntradaEmitirPlano, PlanoTurno> = async
   // acima (que não muda). A troca manual de IA zera a sessão da conversa antes do turno: a sessão anterior vem do último
   // turno de conversa do bot que deixou uma (depois do /nova-sessao). A repetição da sessão recusada já nasce com o motivo.
   const elegivelAoRecomeco = !trabalho && (modo === "conversa" || modo === "criacao") && (turno.origem === "conversa" || turno.origem === "retomada")
-    && input.permitirResume !== false && ligacao === null && !ehDelegacao && conversa?.tipo !== "sala";
+    && input.permitirResume !== false && ligacao === null && !ehDelegacao && !ehTurnoDeReuniao && conversa?.tipo !== "sala";
   const anteriorDoRecomeco = elegivelAoRecomeco && !sessaoCli && !turno.motivoRecomeco && !largaPelosLugares
     ? await deps.repos.turnos.ultimaSessaoDaConversa(turno.conversaId, turno.agenteId, turno, recomeco) : null;
   const motivoRecomeco = sessaoCli || !elegivelAoRecomeco ? null : turno.motivoRecomeco ?? (largaPelosLugares ? "lugares_mudaram" as const : null) ?? motivoDoRecomeco({
@@ -409,7 +413,8 @@ export const emitirPlanoTurno: CasoDeUso<EntradaEmitirPlano, PlanoTurno> = async
   // conversa é a da dona com o bot dela: nem o histórico, nem os anexos de antes, nem o "desde a sua última vez" vão para
   // quem pediu. O pedido dela chega pela entrada do turno.
   const deOutraPessoa = aPedidoDeOutraPessoa(turno.sobProcuracaoDe ?? delegacao?.sobProcuracaoDe ?? null, turno.ownerId);
-  const anteriores = memoriaLonga && !deOutraPessoa ? anexosAnteriores({ falas: daPessoa, anexosPorFala: anexosDaJanela, jaNoTurno: turno.entradaAnexos, harness: escolha?.harness ?? null }) : [];
+  const contextoIsolado = deOutraPessoa || mencaoDeReuniao;
+  const anteriores = memoriaLonga && !contextoIsolado ? anexosAnteriores({ falas: daPessoa, anexosPorFala: anexosDaJanela, jaNoTurno: turno.entradaAnexos, harness: escolha?.harness ?? null }) : [];
   // A sessão retomada não viu o que a conversa ganhou depois dela (rotina, colega, turno de outro harness):
   // entra aqui. A fala que disparou este turno e as que ele absorveu já vão na entrada (criadas depois dele).
   // Na sessão da cadeia, o que mudou desde ela (a decisão, a resposta do colega) já vem na entrada da retomada.
@@ -418,14 +423,14 @@ export const emitirPlanoTurno: CasoDeUso<EntradaEmitirPlano, PlanoTurno> = async
     .filter((m) => m.criadoEm > vistaAte && m.criadoEm < turno.criadoEm && m.id !== turno.mensagemOrigemId && !ehFalaSemIa(m))
     .slice(-HISTORICO_NO_PLANO)
     .map((m) => ({ autor: autorDe(m), texto: textoParaOBot(m).slice(0, TEXTO_DESDE_A_SESSAO), confianca: m.confianca }));
-  const contextoConversa = JSON.stringify({ ...(original ? { tarefaOriginal: original.entradaTexto.slice(0, 8000) } : {}), historico: deOutraPessoa ? [] : historico, ...(desdeSuaUltimaVez.length && !deOutraPessoa ? { desdeSuaUltimaVez } : {}) });
+  const contextoConversa = JSON.stringify({ ...(original ? { tarefaOriginal: original.entradaTexto.slice(0, 8000) } : {}), historico: contextoIsolado ? [] : historico, ...(desdeSuaUltimaVez.length && !contextoIsolado ? { desdeSuaUltimaVez } : {}) });
   // revisto em 2026-10-01 (ADR-066): saíram o gate da rotina (E7.3/ADR-044) e a trava da rotina de quem pediu
   // (ADR-058). Quem decide quando o bot para e pergunta é o modo de aprovação, igual em toda origem.
 
   // Inventário para o modelo escolher SOBRE QUAL rotina agir (o estado vem computado por COLUNAS:
   // geração antiga do agente lê como 'pausada'). resumoCron traduz o cron para o texto humano.
   // NOD-443 (revisão 6 do PR #628, achado 2): as rotinas do bot são da dona — não vão ao turno a pedido de outra pessoa.
-  const rotinasDoAgente = (deOutraPessoa ? [] : await deps.repos.rotinas.listarDoAgente(agente.id)).map((r) => ({
+  const rotinasDoAgente = (contextoIsolado ? [] : await deps.repos.rotinas.listarDoAgente(agente.id)).map((r) => ({
     id: r.id,
     resumo: quandoDaRotina(r),
     instrucao: r.instrucao,
@@ -440,11 +445,11 @@ export const emitirPlanoTurno: CasoDeUso<EntradaEmitirPlano, PlanoTurno> = async
   // também — é olhando o que está em andamento que o dono decide começar, juntar ou esperar.
   // NOD-443 (revisão 7 do PR #628, achado 1): as frentes e tasks abertas são da dona — não vão ao turno a pedido de
   // outra pessoa (o turno do quadro não tem trabalho, e podeAbrirTask(null) é verdadeiro).
-  const trabalhosAbertos = !deOutraPessoa && podeAbrirTask(trabalho) && (trabalho ? modo === "rotina" : modo === "conversa" || modo === "criacao" || modo === "rotina" || modo === "delegacao") ? (await trabalhosParaDto(deps, await deps.repos.trabalhos.abertosDoAgente(agente.id))).map((t) => ({ id: t.id, titulo: t.titulo, estado: esperaDoTrabalho(t) ? "esperando" : t.estado, ultimoPasso: t.ultimoPasso, ...(t.deFora ? { cuidado: true } : {}) })) : [];
+  const trabalhosAbertos = !contextoIsolado && podeAbrirTask(trabalho) && (trabalho ? modo === "rotina" : modo === "conversa" || modo === "criacao" || modo === "rotina" || modo === "delegacao") ? (await trabalhosParaDto(deps, await deps.repos.trabalhos.abertosDoAgente(agente.id))).map((t) => ({ id: t.id, titulo: t.titulo, estado: esperaDoTrabalho(t) ? "esperando" : t.estado, ultimoPasso: t.ultimoPasso, ...(t.deFora ? { cuidado: true } : {}) })) : [];
 
   // ADR-130: no turno da pessoa, o que o próprio bot faz agora nos bastidores desta conversa (rodam em paralelo desde a
   // 0121): a rotina pela instrução que a pessoa confirmou, o pedido de colega pelo nome de quem pediu.
-  const bastidores: BastidorNoPrompt[] = modo === "conversa" && !trabalho
+  const bastidores: BastidorNoPrompt[] = modo === "conversa" && !trabalho && !mencaoDeReuniao
     ? await Promise.all((await deps.repos.turnos.bastidoresVivos(turno.conversaId)).filter((b) => b.id !== turno.id).map(async (b): Promise<BastidorNoPrompt> => {
       const minutos = Math.max(0, Math.floor((agora - (b.despachadoEm ?? b.criadoEm)) / 60_000));
       const daRotina = await rotinaDoTurno(deps.repos, b.id);
@@ -457,7 +462,7 @@ export const emitirPlanoTurno: CasoDeUso<EntradaEmitirPlano, PlanoTurno> = async
 
   // NOD-262: na conversa e na sala, os pedidos de colegas ainda na fila do bot — com eles o bot fecha com responder_pedido
   // o que a pessoa já resolveu ali. A pergunta é a tarefa do peer_pedido (o texto do remetente), cortada no domínio.
-  const pedidosPendentes = modo === "conversa" || modo === "sala"
+  const pedidosPendentes = (modo === "conversa" || modo === "sala") && !mencaoDeReuniao
     ? await Promise.all((await deps.repos.turnos.delegacoesPendentesDoAgente(agente.id, PEDIDOS_NO_PROMPT + 15)).map(async (d) => {
       const pedido = await deps.repos.mensagens.pedidoDaTarefa(d.id);
       const tarefa = pedido?.payload?.kind === "peer_pedido" ? pedido.payload.delegacao?.tarefa : undefined;
@@ -481,7 +486,7 @@ export const emitirPlanoTurno: CasoDeUso<EntradaEmitirPlano, PlanoTurno> = async
   const pessoaNome = onb.campos.apelido ?? pessoa?.nome ?? "a pessoa";
   // NOD-346 (ADR-126): o "Sobre mim" vale só nos bots da própria pessoa; bot de empresa ou de outra pessoa não o lê.
   // NOD-443 (revisão 6 do PR #628, achado 1): nem no turno a pedido de outra pessoa — o "Sobre mim" é da dona.
-  const sobreMim = agente.dono === "pessoa" && agente.ownerId === deps.escopo.pessoaId && !deOutraPessoa ? await deps.repos.perfil.sobreMim() : null;
+  const sobreMim = agente.dono === "pessoa" && agente.ownerId === deps.escopo.pessoaId && !contextoIsolado ? await deps.repos.perfil.sobreMim() : null;
   const ligacaoDoTurno = modo === "ligacao" && turno.ligacaoId ? await deps.repos.ligacoes.buscar(turno.ligacaoId) : null;
   const onboarding = ligacaoDoTurno?.iniciadaPor === "produto" && onb.guiaId === agente.id && (onb.etapa === "chamando" || onb.etapa === "entrevista" || onb.etapa === "configurando");
   // definido em 2026-10-04: a guia no "auto" roda no mais potente do harness (MODELO_MAIS_POTENTE) no chat; um modelo
@@ -523,7 +528,7 @@ export const emitirPlanoTurno: CasoDeUso<EntradaEmitirPlano, PlanoTurno> = async
     ? await emSavepoint(deps, () => deps.repos.raioX.ultimaJanela(turno.conversaId, agente.id, modeloEfetivo)).catch(() => null) : null;
   // XUM-11: as diretas de cada app saem do uso do bot nos últimos 30 dias (trilha) e da rotina deste turno. Falha ao ler
   // a trilha não derruba a emissão: o plano sai com as essenciais e a rotina.
-  const appsSobDemanda = input.appsSobDemanda && !deOutraPessoa && !doSlack && conectores.length > 0 ? await configDosApps(deps, agente.id, agora, input.appsSobDemanda.teto, ligacao?.rotina.acessos ?? null) : null;
+  const appsSobDemanda = input.appsSobDemanda && !contextoIsolado && !doSlack && conectores.length > 0 ? await configDosApps(deps, agente.id, agora, input.appsSobDemanda.teto, ligacao?.rotina.acessos ?? null) : null;
   const parcial = montarPlano({
     ...(doSlack ? { doSlack: true } : {}),
     ...(appsSobDemanda ? { appsSobDemanda } : {}),
@@ -538,7 +543,7 @@ export const emitirPlanoTurno: CasoDeUso<EntradaEmitirPlano, PlanoTurno> = async
     turno: { ...turno, sobProcuracaoDe, ...(modeloEscolhido ? { modelo: modeloEscolhido } : {}) },
     agente,
     ...(raciocinio ? { raciocinio } : {}),
-    memorias: escolhaDeMemorias.memorias,
+    memorias: mencaoDeReuniao ? [] : escolhaDeMemorias.memorias,
     concessoes,
     conectores,
     modo,
@@ -563,7 +568,7 @@ export const emitirPlanoTurno: CasoDeUso<EntradaEmitirPlano, PlanoTurno> = async
     ...(sobreMim ? { sobreMim } : {}),
     maquina: input.maquina ?? null,
     // NOD-443 (revisão 6 do PR #628, achado 2): o diretório dos bots da dona não vai ao turno a pedido de outra pessoa.
-    colegas: deOutraPessoa ? [] : visiveis.filter((a) => ehColega(agente, a)),
+    colegas: contextoIsolado ? [] : visiveis.filter((a) => ehColega(agente, a)),
     rotinasDoAgente,
     onboarding,
     // ADR-042: a regra é gravada por (conector_id, capacidade) e o catálogo fala `${slug}__${tool}`.
@@ -577,6 +582,7 @@ export const emitirPlanoTurno: CasoDeUso<EntradaEmitirPlano, PlanoTurno> = async
     semFerramentasDoNod: input.semFerramentasDoNod === true,
     semCriarBots: input.semCriarBots === true || (seguranca.criacaoBots !== "todos" && !podeCriarOuCompartilharBot(papelNoWs, seguranca.criacaoBots)),
     semProativas: !podeEnviarProativa(seguranca),
+    semFerramentas: ehTurnoDeReuniao,
     contas: input.contas === true,
     onboardingTexto: input.onboardingTexto === true,
     workspaces: input.workspaces === true,
