@@ -18,7 +18,7 @@ Estados: **vivo** = o chat faz pelo mesmo executor da tela, com teste de contrat
 
 | Ação | O que faz | Risco | No chat | Rotas |
 | --- | --- | --- | --- | --- |
-| `skills.remover` | Tirar uma skill de um bot | muda | vivo (`pacotes`) | `DELETE ^\/agentes\/(?<id>[0-9a-f-]{36})\/skills\/(?<skill>[0-9a-f-]{36})$` |
+| `skills.remover` | Tirar uma skill de um bot | muda | vivo (`pacotes`) | `DELETE ^\/agentes\/(?<id>[0-9a-f-]{36})\/skills\/(?<skill>[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$` |
 | `skills.desfazer` | Desfazer a skill aplicada em todos os bots | muda | vivo (`pacotes`) | `POST ^\/skills\/lotes\/(?<id>[0-9a-f-]{36})\/desfazer$` |
 
 ## bots

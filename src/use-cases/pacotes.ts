@@ -119,7 +119,7 @@ export const instalarPacote: CasoDeUso<EntradaInstalarPacote, SaidaInstalarPacot
     const alvos = emTodos ? bots : bots.filter((b) => b.id === input.alvo);
     if (alvos.length === 0) throw new ErroDeDominio("entrada_invalida", { cause: "escolha o bot que recebe a skill" });
     const ativas = await deps.repos.pacotes.skillsAtivas();
-    const loteId = emTodos ? randomUUID() : null;
+    const candidatoLote = emTodos ? randomUUID() : null;
     const skills: SkillDoBotDto[] = [];
     for (const bot of alvos) {
       const problema = podeAdicionarSkill({ ehNod: false, skills: ativas.filter((s) => s.agenteId === bot.id).map((s) => s.slug) }, p.slug);
@@ -128,10 +128,13 @@ export const instalarPacote: CasoDeUso<EntradaInstalarPacote, SaidaInstalarPacot
         if (emTodos) continue;
         throw new ErroDeDominio("estado_invalido", { cause: problema === "repetida" ? "o bot já tem essa skill" : "o bot já tem o máximo de skills" });
       }
-      const s = await deps.repos.pacotes.adicionarSkill({ agenteId: bot.id, slug: p.slug, versao: p.versao, hash: g.hash, nome: p.skill.nome, instrucoes: p.skill.instrucoes, loteId });
+      const s = await deps.repos.pacotes.adicionarSkill({ agenteId: bot.id, slug: p.slug, versao: p.versao, hash: g.hash, nome: p.skill.nome, instrucoes: p.skill.instrucoes, loteId: candidatoLote });
       if (s) skills.push({ id: s.id, agenteId: s.agenteId, slug: s.slug, versao: s.versao, nome: s.nome, loteId: s.loteId });
     }
-    events.push(evento(deps.escopo, { kind: "agente_atualizado", autoria: autoriaPessoa(deps.escopo), agora, dados: { acao: "skill_adicionada", skill: p.slug, bots: skills.length } }));
+    const loteId = skills.length > 0 ? candidatoLote : null;
+    if (skills.length > 0) {
+      events.push(evento(deps.escopo, { kind: "agente_atualizado", autoria: autoriaPessoa(deps.escopo), agora, dados: { acao: "skill_adicionada", skill: p.slug, bots: skills.length } }));
+    }
     return { data: { tipo: "skill", bots: [], skills, loteId }, events };
   }
 

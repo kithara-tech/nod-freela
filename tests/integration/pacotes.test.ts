@@ -1,12 +1,14 @@
+import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
-import { versaoDoNod } from "../../src/adapters/pacotes/buscador-github.ts";
+import { criarBuscadorDePacotes, versaoDoNod } from "../../src/adapters/pacotes/buscador-github.ts";
 import { galeriaDoRepositorio } from "../../src/adapters/pacotes/galeria.ts";
 import { itemDaGaleria } from "../../src/domain/pacotes/galeria.ts";
-import { decidirPacote, gerirPacotesNoChat } from "../../src/use-cases/gerir-pacotes.ts";
+import { concluirLinkDePacote, conferirLinkDePacote, decidirPacote, gerirPacotesNoChat } from "../../src/use-cases/gerir-pacotes.ts";
 import { criarRevisao, desfazerLoteDeSkill, exportarPacote, instalarPacote, VALIDADE_REVISAO_MS } from "../../src/use-cases/pacotes.ts";
+import type { SegurancaWorkspace } from "../../src/domain/workspace-seguranca.ts";
 import type { Tx } from "../../src/shared/types.ts";
 import { depsSobreTrx, executar, MARLON } from "../helpers/deps-l6.ts";
-import { agenteComConversa } from "../helpers/fabricas.ts";
+import { agenteComConversa, autoriaPessoa } from "../helpers/fabricas.ts";
 import { describeIntegracao } from "../helpers/integracao.ts";
 import { withRollback } from "../helpers/with-rollback.ts";
 
@@ -72,9 +74,17 @@ describeIntegracao("pacotes: exportar, importar e instalar (ADA-326)", () => {
       const m = await montar(trx);
       const original = (await instalar(m, await revisarDaGaleria(m, "coordenador"))).data.bots[0]!;
       await trx`insert into agente_memorias (tenant_id, owner_id, agente_id, tipo, texto, origem) values (${MARLON.tenantId}, ${MARLON.pessoaId}, ${original.id}, 'fato', 'FRASE-DA-MEMORIA', 'agente')`;
+      const conector = await m.d.repos.conectores.criar({ nome: "GitHub", slug: "github", transporte: "stdio", comando: "node", declaracao: "nao-toca" });
+      await m.d.repos.conectores.registrarSonda(conector!.id, { ok: true, catalogo: [{ nome: "listar_prs", descricao: "lista PRs", schema: { type: "object" }, readOnlyHint: true }], agora: Date.now() });
+      await trx`update conectores set env_cifrado = 'SEGREDO-CIFRADO-EXEMPLO' where id = ${conector!.id}`;
+      const consentimento = await m.d.repos.mensagens.criar({ conversaId: m.bot.conversaId, autoria: autoriaPessoa(MARLON.pessoaId), kind: "consentimento", texto: "ok", confianca: "confiavel" });
+      await m.d.repos.concessoes.conceder({ agenteId: original.id, conectorId: conector!.id, capacidade: "listar_prs", mensagemId: consentimento!.id });
       expect((await trx`select 1 from agente_memorias where agente_id = ${original.id}`).count).toBe(1);
       const { arquivo } = (await executar(m.d, exportarPacote, { tipo: "bot", id: original.id })).data;
       expect(arquivo).not.toContain("FRASE-DA");
+      expect(arquivo).not.toContain("SEGREDO-CIFRADO");
+      expect(arquivo).toContain("github");
+      expect(arquivo).toContain("ler");
       const r = await executar(m.d, criarRevisao, { origem: "arquivo", referencia: "a.json", bruto: JSON.parse(arquivo), versaoNod: versaoDoNod() });
       if (!r.data.ok) throw new Error(r.data.motivos.join("; "));
       const copia = (await instalar(m, r.data.revisao)).data.bots[0]!;
@@ -124,6 +134,68 @@ describeIntegracao("pacotes: exportar, importar e instalar (ADA-326)", () => {
       for (const acao of ["revisar", "exportar"] as const) {
         expect((await executar(m.d, gerirPacotesNoChat, { ...m.ctx, acao, galeria: "secretario", nome: "Faustino" })).data).toMatchObject({ ok: false });
       }
+    });
+  });
+
+  it("skill em todos quando todos os bots já têm devolve loteId null", async () => {
+    await withRollback(MARLON, async (trx) => {
+      const m = await montar(trx);
+      const r1 = await instalar(m, await revisarDaGaleria(m, "escrita-direta"), "todos");
+      expect(r1.data.skills.length).toBeGreaterThanOrEqual(1);
+      expect(r1.data.loteId).not.toBeNull();
+      const r2 = await instalar(m, await revisarDaGaleria(m, "escrita-direta"), "todos");
+      expect(r2.data.skills).toEqual([]);
+      expect(r2.data.loteId).toBeNull();
+    });
+  });
+
+  it("importa pacote de repositório GitHub público ponta a ponta pelo chat (com fetch mockado)", async () => {
+    await withRollback(MARLON, async (trx) => {
+      const m = await montar(trx);
+      const bruto: unknown = JSON.parse(readFileSync(new URL("../../docs/evidencias/ada-326/nod-pacote.json", import.meta.url), "utf8"));
+      const buscador = criarBuscadorDePacotes({
+        versaoNod: versaoDoNod(),
+        buscar: async (url) => {
+          expect(url).toContain("raw.githubusercontent.com/exemplo/repo/");
+          return new Response(JSON.stringify(bruto), { status: 200, headers: { "content-type": "application/json" } });
+        },
+      });
+      const pedido = { ...m.ctx, acao: "revisar" as const, link: "https://github.com/exemplo/repo/blob/main/nod-pacote.json" };
+      const fase1 = await conferirLinkDePacote(m.d, pedido);
+      expect("url" in fase1).toBe(true);
+      if (!("url" in fase1)) throw new Error("esperava url");
+      const busca = await buscador.buscar(fase1.url);
+      expect(busca.ok).toBe(true);
+      const antes = (await vivos(m)).length;
+      const fase2 = await concluirLinkDePacote(m.d, pedido, fase1.referencia, busca);
+      expect(fase2.data.ok).toBe(true);
+      if (!fase2.data.ok) throw new Error(fase2.data.erro);
+      await executar(m.d, decidirPacote, { decisaoId: fase2.data.decisao_id!, recusar: false, versaoNod: versaoDoNod() });
+      expect((await vivos(m)).length).toBe(antes + 1);
+      const [comSlug] = await trx<{ id: string }[]>`select id from agentes where pacote_slug = 'exemplo/revisor' and excluido_em is null`;
+      const novo = (await vivos(m)).find((a) => a.id === comSlug?.id);
+      expect(novo).toBeTruthy();
+      expect(await m.d.repos.concessoes.doAgente(novo!.id)).toEqual([]);
+      const rotinas = await m.d.repos.rotinas.listarDoAgente(novo!.id);
+      expect(rotinas.every((r) => r.estado === "pausada")).toBe(true);
+    });
+  });
+
+  it("respeita travas do ADA-319: criacaoBots desligado bloqueia instalar/exportar e appsRestrito recusa app fora da lista", async () => {
+    await withRollback(MARLON, async (trx) => {
+      const m = await montar(trx);
+      const comPolitica = (seg: SegurancaWorkspace) => ({
+        ...m.d,
+        repos: { ...m.d.repos, segurancaWorkspace: { ...m.d.repos.segurancaWorkspace, buscar: async () => seg } },
+      });
+      const rev = await revisarDaGaleria(m, "secretario");
+      const dDesligado = comPolitica({ dominiosPermitidos: [], linkAprovacao: false, criacaoBots: "desligado", proativas: true, appsRestrito: false, appsPermitidos: [] });
+      await expect(executar(dDesligado, instalarPacote, { revisaoId: rev.id, hash: rev.hash, versaoNod: versaoDoNod() })).rejects.toMatchObject({ codigo: "nao_permitido" });
+      await expect(executar(dDesligado, exportarPacote, { tipo: "bot", id: m.bot.agenteId })).rejects.toMatchObject({ codigo: "nao_permitido" });
+
+      const dAppsRestrito = comPolitica({ dominiosPermitidos: [], linkAprovacao: false, criacaoBots: "todos", proativas: true, appsRestrito: true, appsPermitidos: [] });
+      const revAtendente = await executar(dAppsRestrito, criarRevisao, { origem: "galeria", referencia: "atendente", bruto: galeria().brutos.get("atendente"), versaoNod: versaoDoNod() });
+      expect(revAtendente.data.ok).toBe(false);
     });
   });
 });

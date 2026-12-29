@@ -59,7 +59,7 @@ export function rotasPacotes(d: DepsRotas): Rota[] {
     { metodo: "GET", padrao: new RegExp(`^/agentes/${ID}/skills$`), async handler(ctx) {
       ctx.json(200, await executar(ctx.escopo, async (deps) => ({ data: { skills: await listarSkillsDoBot(deps, ctx.params.id ?? "") } }), null));
     } },
-    { metodo: "DELETE", acao: "skills.remover", padrao: new RegExp(`^/agentes/${ID}/skills/(?<skill>[0-9a-f-]{36})$`), async handler(ctx) {
+    { metodo: "DELETE", acao: "skills.remover", padrao: new RegExp(`^/agentes/${ID}/skills/(?<skill>[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$`, "i"), async handler(ctx) {
       ctx.json(200, await executar(ctx.escopo, removerSkill, { agenteId: ctx.params.id ?? "", skillId: ctx.params.skill ?? "" }));
     } },
     { metodo: "POST", acao: "skills.desfazer", padrao: new RegExp(`^/skills/lotes/${ID}/desfazer$`), async handler(ctx) {

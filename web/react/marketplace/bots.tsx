@@ -70,7 +70,7 @@ export function Bots({ api, aoFechar }: { api: ApiDosPacotes; aoFechar: () => vo
   const fazer = async (acao: () => Promise<void>, falhou: string): Promise<void> => {
     setOcupado(true);
     setErro(null);
-    try { await acao(); } catch { setErro(falhou); } finally { setOcupado(false); }
+    try { await acao(); } catch (e) { setErro(e instanceof Error && e.message.trim() ? e.message : falhou); } finally { setOcupado(false); }
   };
   const revisar = (corpo: Parameters<ApiDosPacotes["revisar"]>[0]) => fazer(async () => {
     setRecibo(null);
@@ -83,8 +83,12 @@ export function Bots({ api, aoFechar }: { api: ApiDosPacotes; aoFechar: () => vo
     setRevisao(null);
     setVersao((v) => v + 1);
     setRecibo({
-      frase: saida.tipo === "skill" ? `${r.revisao.nome} aplicada em ${saida.skills.length} ${saida.skills.length === 1 ? "bot" : "bots"}.` : `${saida.bots.map((b) => b.nome).join(", ")} ${saida.bots.length === 1 ? "instalado" : "instalados"}. As rotinas vieram pausadas e nenhum acesso foi liberado.`,
-      loteId: saida.loteId,
+      frase: saida.tipo === "skill"
+        ? (saida.skills.length === 0
+          ? `Todos os seus bots já têm ${r.revisao.nome} (ou atingiram o limite de skills).`
+          : `${r.revisao.nome} aplicada em ${saida.skills.length} ${saida.skills.length === 1 ? "bot" : "bots"}.`)
+        : `${saida.bots.map((b) => b.nome).join(", ")} ${saida.bots.length === 1 ? "instalado" : "instalados"}. As rotinas vieram pausadas e nenhum acesso foi liberado.`,
+      loteId: saida.tipo === "skill" && saida.skills.length === 0 ? null : saida.loteId,
     });
   }, "Não deu para instalar. Revise o pacote de novo.");
 
@@ -130,7 +134,9 @@ export function Bots({ api, aoFechar }: { api: ApiDosPacotes; aoFechar: () => vo
           <p className="rx-mk-linha-detalhe">Instalar não libera nenhum acesso.</p>
         </section>
         {aviso}
-        <button type="button" className="rx-mk-bt rx-mk-pri" disabled={ocupado} aria-busy={ocupado || undefined} onClick={() => void instalar(revisao)}>{ocupado ? "Instalando…" : "Instalar"}</button>
+        <div className="rx-mk-acoes">
+          <button type="button" className="rx-mk-bt rx-mk-pri" disabled={ocupado} aria-busy={ocupado || undefined} onClick={() => void instalar(revisao)}>{ocupado ? "Instalando…" : "Instalar"}</button>
+        </div>
       </div>
     );
   }
@@ -166,8 +172,12 @@ export function Bots({ api, aoFechar }: { api: ApiDosPacotes; aoFechar: () => vo
 
       <h3 className="rx-mk-linha-nome">Exportar</h3>
       <p className="rx-mk-linha-detalhe">O arquivo não leva memória, conversas, acessos, credenciais nem contas de IA.</p>
-      {[...meus.bots.map((b) => ({ ...b, tipo: "bot" as const })), ...meus.times.map((t) => ({ ...t, tipo: "time" as const }))].map((x) => (
-        <Linha key={x.id} nome={x.nome} detalhe={TIPO[x.tipo]} rotulo="Exportar" ocupado={ocupado} aoClicar={() => void fazer(async () => baixar((await api.exportar(x.tipo, x.id)).arquivo), "Não deu para exportar.")} />
+      {[
+        ...meus.bots.map((b) => ({ ...b, tipo: "bot" as const })),
+        ...meus.times.map((t) => ({ ...t, tipo: "time" as const })),
+        ...skills.filter((s, idx, arr) => arr.findIndex((x) => x.slug === s.slug) === idx).map((s) => ({ id: s.id, nome: s.nome, tipo: "skill" as const })),
+      ].map((x) => (
+        <Linha key={`${x.tipo}:${x.id}`} nome={x.nome} detalhe={TIPO[x.tipo]} rotulo="Exportar" ocupado={ocupado} aoClicar={() => void fazer(async () => baixar((await api.exportar(x.tipo, x.id)).arquivo), "Não deu para exportar.")} />
       ))}
     </div>
   );
