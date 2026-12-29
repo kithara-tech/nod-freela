@@ -812,10 +812,17 @@ export function comporApp(o: OpcoesCompor): App {
 
   // NOD-391 (ADR-135 §4): o efeito fora do banco que um caso de uso agenda (desligar o computador do bot excluído) roda
   // depois do commit. O tratador chega tarde: os computadores nascem depois, montados sobre este `dentro`.
+  // ADA-327: só liga quando o servidor é compartilhado, tem cliente Recall e segredo do webhook.
+  const reunioesIndisponivel = !compartilhado
+    ? "reuniões só funcionam no servidor com endereço público"
+    : !clienteRecall || !env.NOD_RECALL_WEBHOOK_SECRET?.trim()
+      ? "o serviço de reuniões não está configurado neste servidor"
+      : null;
+  const reunioesAtivas = (escopo: Escopo): boolean => reunioesIndisponivel === null && fonteFlags.avaliar(escopo)["reunioes.bot"] === true;
   let rodarAposCommit: (escopo: Escopo, efeito: EfeitoAposCommit) => Promise<void> = async () => undefined;
   const dentro: DentroDeTx = async (escopo, fn) => {
     const efeitos: EfeitoAposCommit[] = [];
-    const r = await abrirTxEscopada(db, escopo)((trx) => fn({ ...depsDe(trx, escopo), reunioesLigadas: clienteRecall !== null && fonteFlags.avaliar(escopo)["reunioes.bot"] === true, aposCommit: (e) => void efeitos.push(e) }));
+    const r = await abrirTxEscopada(db, escopo)((trx) => fn({ ...depsDe(trx, escopo), reunioesLigadas: reunioesAtivas(escopo), aposCommit: (e) => void efeitos.push(e) }));
     // Pelo Nod (e no clique do cartão do lote), a ação já commitou: a falha do efeito vira aviso no log, não erro do lote.
     for (const e of efeitos) await rodarAposCommit(escopo, e).catch((erro: unknown) => log("aviso", "efeito_apos_commit_falhou", { tipo: e.tipo, ...(e.tipo === "desligar_computador" ? { agente_id: e.agenteId } : e.tipo === "remover_computador" ? { maquina_id: e.maquinaId } : e.tipo === "importar_linear" ? { importacao_id: e.importacaoId } : {}), erro: erro instanceof Error ? erro.message : String(erro) }));
     return r;
@@ -1178,7 +1185,7 @@ export function comporApp(o: OpcoesCompor): App {
   // ADA-327: modo participar, a resposta do turno vai para o chat da reunião, depois do commit.
   const responderNaReuniao = async (escopo: Escopo, turnoId: string, fala: string): Promise<void> => {
     const r = await dentro(escopo, (d) => d.repos.reunioes.daMencao(turnoId));
-    if (!r?.botExterno || r.modo !== "participar" || r.estado !== "gravando" || !clienteRecall || fonteFlags.avaliar(escopo)["reunioes.bot"] !== true) return;
+    if (!r?.botExterno || r.modo !== "participar" || r.estado !== "gravando" || !clienteRecall || !reunioesAtivas(escopo)) return;
     const dita = await dentro(escopo, (d) => falaDoTurno(d, { id: turnoId, agenteId: r.agenteId }, fala));
     if (dita.trim()) await clienteRecall.mandarNoChat(r.botExterno, redigirSegredos(dita.trim()).slice(0, 4000));
   };
@@ -2025,7 +2032,7 @@ export function comporApp(o: OpcoesCompor): App {
     }),
     ...criarRotasReunioes({
       dentro, agora: relogio, ligadoPara: (escopo) => fonteFlags.avaliar(escopo)["reunioes.bot"] === true,
-      indisponivel: !compartilhado ? "reuniões só funcionam no servidor com endereço público" : !reunioes || !env.NOD_RECALL_WEBHOOK_SECRET ? "o serviço de reuniões não está configurado neste servidor" : null,
+      indisponivel: reunioesIndisponivel,
       segredoWebhook: env.NOD_RECALL_WEBHOOK_SECRET ?? "", executor: () => executorAtual,
       concluir: async (escopo, reuniaoId, botExterno) => reunioes?.concluir(escopo, reuniaoId, botExterno),
     }),

@@ -61,6 +61,7 @@ export const aceitarAvisoDeReuniao: CasoDeUso<{ versao: number }, { ok: true }> 
 };
 
 export const mandarBot: CasoDeUso<{ agenteId: string; conversaId?: string | null; url: string; modo?: ModoReuniao; entrarEm?: number | null }, { reuniao: ReuniaoDto }> = async (deps, input) => {
+  if (deps.reunioesLigadas === false) throw new ErroDeDominio("nao_permitido", { cause: "reuniões desligadas neste servidor" });
   const link = lerLinkDeReuniao(input.url);
   if (!link) throw new ErroDeDominio("entrada_invalida", { cause: "o link não é do Meet, do Zoom nem do Teams" });
   const modo = input.modo ?? "ouvir";
@@ -234,6 +235,9 @@ export const decidirCartaoDeReuniao: CasoDeUso<{ decisaoId: string; recusar: boo
   const proposta = await deps.repos.propostas.buscar(input.decisaoId);
   if (!proposta || proposta.payload.kind !== "reuniao") throw new ErroDeDominio("nao_encontrado", { cause: "tarefas da reunião" });
   if (proposta.estado !== "pendente") throw new ErroDeDominio("estado_invalido", { cause: `proposta ${proposta.estado}` });
+  if (!input.recusar && proposta.payload.pedido === "entrar" && deps.reunioesLigadas === false) {
+    throw new ErroDeDominio("nao_permitido", { cause: "reuniões desligadas neste servidor" });
+  }
   const decidida = await deps.repos.decisoes.decidir(input.decisaoId, { por: deps.escopo.pessoaId, agora: deps.agora() });
   if (!decidida) throw new ErroDeDominio("estado_invalido", { cause: "decisão já fechada" });
   const p = proposta.payload;

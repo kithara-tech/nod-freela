@@ -41,7 +41,7 @@ export function lerEventoDoServico(corpo: unknown): { tenant: string; pessoa: st
   const bot = obj(data.bot);
   const meta = obj(bot.metadata);
   const evento = str(obj(corpo).event), botExterno = str(bot.id), tenant = str(meta.tenant), pessoa = str(meta.pessoa), reuniao = str(meta.reuniao);
-  if (!evento || !botExterno || !UUID.test(tenant) || !pessoa || !UUID.test(reuniao)) return null;
+  if (!evento || !botExterno || !UUID.test(tenant) || !UUID.test(pessoa) || !UUID.test(reuniao)) return null;
   const interno = obj(data.data);
   const falaNoChat = str(obj(interno.data).text);
   return {

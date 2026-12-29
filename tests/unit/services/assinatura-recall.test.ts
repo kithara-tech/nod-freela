@@ -17,4 +17,8 @@ describe("assinatura do webhook de reunião", () => {
     expect(conferirAssinatura(SEGREDO, cabecalhos("webhook", boa), "{}", AGORA + JANELA_ASSINATURA_MS + 1000).ok).toBe(false);
     expect(conferirAssinatura(SEGREDO, {}, "{}", AGORA).ok).toBe(false);
   });
+  it.each(["", "whsec_", "x", "   "])("recusa segredo vazio ou base64 de 0 bytes (%j)", (segredoInvalido) => {
+    const forjada = assinar(segredoInvalido, "msg_1", TS, "{}");
+    expect(conferirAssinatura(segredoInvalido, cabecalhos("webhook", forjada), "{}", AGORA).ok).toBe(false);
+  });
 });

@@ -234,7 +234,7 @@ export function criarRotasDecisoes(d: DepsRotasDecisoes): Rota[] {
           // ADA-327: só as marcadas viram tarefa. Só a dona (a reunião e o quadro são dela).
           if (atual.ownerId !== ctx.escopo.pessoaId) throw new ErroDeDominio("nao_encontrado", { cause: "tarefas da reunião de outra pessoa" });
           const c = typeof corpo === "object" && corpo !== null ? (corpo as Record<string, unknown>) : {};
-          const r = await comoDona(ctx.escopo, atual, (deps) => executar(deps, decidirCartaoDeReuniao, { decisaoId: atual.id, recusar: recusada(corpo), selecionados: c.selecionados, executor: "catcher" }));
+          const r = await comoDona(ctx.escopo, atual, (deps) => executar(deps, decidirCartaoDeReuniao, { decisaoId: atual.id, recusar: recusada(corpo), selecionados: c.selecionados, executor: d.executor ?? "catcher" }));
           ids.criadas = String(r.criadas);
           const resposta: RespostaMutacao = { ok: true, ids };
           ctx.json(200, resposta);

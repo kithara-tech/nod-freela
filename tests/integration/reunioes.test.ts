@@ -1,4 +1,7 @@
+import { randomUUID } from "node:crypto";
 import { autoriaAgente } from "../../src/use-cases/autoria-evento.ts";
+import { emitirPlanoTurno } from "../../src/use-cases/emitir-plano-turno.ts";
+import { propagarSessaoDoTurno } from "../../src/use-cases/sessao-do-turno.ts";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { criarRecallFalso, type RecallFalso } from "../../src/adapters/recall/falso.ts";
 import { criarOrquestradorDeReunioes } from "../../src/adapters/recall/orquestrar.ts";
@@ -187,5 +190,37 @@ describeIntegracao("ADA-327: bot em reuniões", () => {
       expect(efeitos.map((e) => e.tipo)).toEqual(["reuniao_entrar"]);
       const proposta = await dentro(DONA, (d) => d.repos.propostas.buscar((r as { decisao_id: string }).decisao_id));
       expect(JSON.stringify(proposta?.payload)).not.toContain("senha");
+    }));
+
+  it("no modo participar, menção isola todo contexto privado da dona e não grava sessão na conversa", () =>
+    withRollback(DONA, async (t) => {
+      const m = await reuniaoNoAr(t, "participar");
+      const alvo = { reuniaoId: m.id, bot: m.bot };
+      await t`insert into agente_memorias (tenant_id, owner_id, agente_id, tipo, texto, origem) values (${DONA.tenantId}, ${DONA.pessoaId}, ${m.agenteId}, 'fato', 'MEMORIA-SECRETA-DA-DONA', 'agente')`;
+      await dentro(DONA, (d) => d.repos.conversas.atualizarSessaoCli(m.conversaId, "sessao-privada-da-dona", "catcher", "claude-cli", null));
+      await webhook("bot.in_call_recording", alvo);
+      expect((await webhook("participant_events.chat_message", alvo, { data: { text: "Elis, resume?" }, participant: { name: "Beto" } })).corpo.codigo).toBe("respondeu");
+      const [turno] = await dentro(DONA, (d) => d.repos.turnos.vivosDaConversa(m.conversaId));
+      const plano = await dentro(DONA, (d) => emitirPlanoTurno(d, { turnoId: turno!.id, machineId: randomUUID(), executor: "catcher" }));
+      expect(plano.data.entrada.sessaoCli).toBeNull();
+      expect(plano.data.promptSistema).not.toContain("MEMORIA-SECRETA-DA-DONA");
+      expect(plano.data.entrada.texto).not.toContain("MEMORIA-SECRETA-DA-DONA");
+      expect(plano.data.catalogo.servidores).toEqual([]);
+      await dentro(DONA, (d) => propagarSessaoDoTurno(d, { turno: turno!, sessaoCli: "sessao-da-reuniao", executor: "catcher", harness: "claude-cli", maquinaBifurca: false }));
+      const conv = await dentro(DONA, (d) => d.repos.conversas.buscar(m.conversaId));
+      expect(conv?.sessaoCli).toBe("sessao-privada-da-dona");
+    }));
+
+  it("desligar reunioesLigadas depois de abrir o cartão impede entrar ao aprovar", () =>
+    withRollback(DONA, async (t) => {
+      trx = t;
+      efeitos.length = 0;
+      const { agenteId, conversaId, repos } = await agenteComConversa(t, DONA, { nome: "Elis" });
+      await dentro(DONA, (d) => aceitarAvisoDeReuniao(d, { versao: VERSAO_AVISO_REUNIAO }));
+      const turno = (await repos.turnos.enfileirar({ conversaId, agenteId, origem: "conversa", prazoEm: Date.now() + 60_000, profundidade: 0, entradaTexto: "entra", mensagemOrigemId: null, entradaConfianca: "confiavel", modelo: "claude-haiku-4-5-20251001", harness: "claude-cli", executor: "catcher" }))!;
+      const r = await dentro(DONA, (d) => executar(d, reunioesNoChat, { acao: "entrar", link: LINK, conversaId, agenteId, turnoId: turno.id }));
+      if (!r.ok) throw new Error(r.erro);
+      await expect(executar({ ...depsDe(DONA), reunioesLigadas: false }, decidirCartaoDeReuniao, { decisaoId: r.decisao_id!, recusar: false, executor: "catcher" })).rejects.toMatchObject({ codigo: "nao_permitido" });
+      expect(efeitos).toEqual([]);
     }));
 });

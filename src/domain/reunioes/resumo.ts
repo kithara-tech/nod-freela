@@ -7,7 +7,8 @@ export const MAX_TAREFAS_PROPOSTAS = 15;
 export const PRAZO_DO_RESUMO_MS = 5 * 60 * 1000;
 
 export function textoDaTranscricao(falas: readonly FalaTranscrita[], teto = TETO_TRANSCRICAO_NO_TURNO): string {
-  const linhas = falas.map((f) => `${f.falante.trim() || "Alguém"}: ${f.texto.trim()}`);
+  const neutralizar = (t: string): string => t.replace(/<\s*(\/?)\s*transcricao\b/gi, "‹$1transcricao");
+  const linhas = falas.map((f) => `${neutralizar(f.falante.trim()) || "Alguém"}: ${neutralizar(f.texto.trim())}`);
   const tudo = linhas.join("\n");
   if (tudo.length <= teto) return tudo;
   // Começo e fim: é onde ficam a pauta e os combinados.
