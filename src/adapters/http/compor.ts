@@ -134,7 +134,10 @@ import { gerirMaquinas } from "../../use-cases/gerir-maquinas.ts";
 import { gerirWorkspace } from "../../use-cases/gerir-workspace.ts";
 import { gerirCanvas } from "../../use-cases/gerir-canvas.ts";
 import { criarImportador, origensDoAmbiente } from "../canvas/importador.ts";
-import { criarBuscadorDePacotes } from "../pacotes/buscador-github.ts";
+import { criarBuscadorDePacotes, versaoDoNod } from "../pacotes/buscador-github.ts";
+import { galeriaDoRepositorio } from "../pacotes/galeria.ts";
+import { itemDaGaleria } from "../../domain/pacotes/galeria.ts";
+import { gerirPacotesNoChat } from "../../use-cases/gerir-pacotes.ts";
 import { naoLidosNoChat } from "../../use-cases/nao-lidos-no-chat.ts";
 import { decisoesNoChat } from "../../use-cases/decisoes-no-chat.ts";
 import { fecharPedido } from "../../use-cases/fechar-pedido.ts";
@@ -180,6 +183,7 @@ import type { Rota } from "./roteador.ts";
 import { criarRotasAgentes } from "./rotas/agentes.ts";
 import { criarRotasAjustesAprovacao } from "./rotas/ajustes-aprovacao.ts";
 import { rotasTimes } from "./rotas/times.ts";
+import { rotasPacotes } from "./rotas/pacotes.ts";
 import { criarRotasTrabalhos } from "./rotas/trabalhos.ts";
 import { criarRotasTarefas } from "./rotas/tarefas.ts";
 import { criarRotasAtividade } from "./rotas/atividade.ts";
@@ -549,7 +553,7 @@ export function comporApp(o: OpcoesCompor): App {
     return tenants.get(pessoaId) ?? null;
   }
 
-  const useCases: UseCasesNod = { lembrar, atualizarPerfil, pedirAcesso: pedirAcessoDoBot, criarRotina, listarRotinasDoAgente, verAgendaPeloAgente, pausarRotinaPeloAgente, reativarRotinaPeloAgente, pausarTodasRotinasPeloAgente, reativarLoteRotinasPeloAgente, atualizarRotinaPeloAgente, excluirRotinaPeloAgente, executarRotinaPeloAgente, pedirAprovacao, pedirAPessoa, passar, encaminhar, semNovidade, pedirABot, verColegas, publicarArtefato, lerArtefato, iniciarTarefa, desligar, anotarEntrevista, concluirEntrevista, proporBot, abrirTask, mandarParaTask, meChameAs, esperarComando, vigiarPr, pararDeVigiarPr, abrirFrentes, mandarParaFrente, devolverResumo, gerirBots, verAppsConectados, registrarRelatoDoNod, criarBots, responderPedido, pedirCredencial, avisarPessoa, mostrarCartoes, abrirConta, buscarConversas, lerConversa, ajustarBarraLateral, gerirQuadro, gerirQuadroEmFases, gerirApps, naoLidosNoChat, decisoesNoChat, gerirTimes, gerirCanvas, gerirAcessos, gerirMaquinas, removerComputador: removerComputadorPeloChat, ajustarNavegador, gerirWorkspace, fecharPedido };
+  const useCases: UseCasesNod = { lembrar, atualizarPerfil, pedirAcesso: pedirAcessoDoBot, criarRotina, listarRotinasDoAgente, verAgendaPeloAgente, pausarRotinaPeloAgente, reativarRotinaPeloAgente, pausarTodasRotinasPeloAgente, reativarLoteRotinasPeloAgente, atualizarRotinaPeloAgente, excluirRotinaPeloAgente, executarRotinaPeloAgente, pedirAprovacao, pedirAPessoa, passar, encaminhar, semNovidade, pedirABot, verColegas, publicarArtefato, lerArtefato, iniciarTarefa, desligar, anotarEntrevista, concluirEntrevista, proporBot, abrirTask, mandarParaTask, meChameAs, esperarComando, vigiarPr, pararDeVigiarPr, abrirFrentes, mandarParaFrente, devolverResumo, gerirBots, verAppsConectados, registrarRelatoDoNod, criarBots, responderPedido, pedirCredencial, avisarPessoa, mostrarCartoes, abrirConta, buscarConversas, lerConversa, ajustarBarraLateral, gerirQuadro, gerirQuadroEmFases, gerirApps, naoLidosNoChat, decisoesNoChat, gerirTimes, gerirPacotesNoChat, gerirCanvas, gerirAcessos, gerirMaquinas, removerComputador: removerComputadorPeloChat, ajustarNavegador, gerirWorkspace, fecharPedido };
 
   // NOD-351: a situação da conta para abrir_conta, lida na transação do turno (sem outra conexão do pool). Liga tarde: as
   // contas nascem depois, sobre `dentro`; false = desligadas, e abrir_conta volta `indisponivel`.
@@ -733,7 +737,7 @@ export function comporApp(o: OpcoesCompor): App {
     // ADA-13: o importar do gerir_canvas busca o protótipo só nas origens da allowlist (NOD_CANVAS_ORIGENS; padrão o nod-prototipos).
     canvas: { importar: criarImportador({ origens: origensDoAmbiente(env.NOD_CANVAS_ORIGENS) }) },
     // ADA-351: o gerir_apps instalar lê o nod-pacote.json do raw do GitHub (repositório público, sem credencial).
-    pacotes: criarBuscadorDePacotes(),
+    pacotes: { ...criarBuscadorDePacotes(), versaoNod: versaoDoNod, galeria: () => { const g = galeriaDoRepositorio(); return { itens: g.pacotes.map(itemDaGaleria), brutos: g.brutos }; } },
     // NOD-422: o servidor traz o time do Linear pelo Composio só com a flag (a ferramenta do provedor é suposição do PR).
     ...(o.linear ? { linear: o.linear } : env.NOD_LINEAR_SERVIDOR === "1" ? { linear: criarFonteLinearComposio((c) => (f, p) => criarClienteComposio(decifrar(c, chave)).executar(f, p)) } : {}),
     ...(compartilhado ? { webhooks: { cifrar: (s: string) => cifrar(s, chave) } } : {}),
@@ -1881,6 +1885,7 @@ export function comporApp(o: OpcoesCompor): App {
       ...(compartilhado ? {} : Object.fromEntries(ponte.maquinasConectadas().map((m) => [m.machineId, (Object.entries(m.harnesses ?? {}) as [IdHarness, Inventario | undefined][]).filter(([, i]) => i?.estado === "pronto").map(([h]) => h)]))),
     })),
     ...rotasTimes(depsRotas),
+    ...rotasPacotes(depsRotas),
     // ADA-252 (ADR-201): Ajustes › Workspace e Pessoas, só com NOD_WORKSPACES (o serviço nasce nas contas).
     ...(contas?.workspaces ? rotasWorkspaceAtual(contas.workspaces) : []),
     // ADR-166: Ajustes > Aprovações; o teto do modo é do admin (NOD_ADMINS, a mesma lista das flags).

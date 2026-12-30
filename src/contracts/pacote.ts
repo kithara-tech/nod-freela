@@ -6,7 +6,7 @@
 
 /** A versão do formato. Muda só quando um campo existente muda de sentido; campo novo opcional não muda. */
 export const FORMATO_PACOTE = 1 as const;
-export const TIPOS_PACOTE = ["app", "bot", "time"] as const;
+export const TIPOS_PACOTE = ["app", "bot", "time", "skill"] as const;
 export type TipoPacote = (typeof TIPOS_PACOTE)[number];
 
 export const MODELOS_PRECO = ["gratis", "unico", "assinatura"] as const;
@@ -39,8 +39,12 @@ export type PermissaoPedida = { id: string; motivo: string; implica?: string[] }
 export type AppConectadoPedido = { slug: string; nivel: "ler" | "escrever"; motivo: string; opcional?: boolean };
 export type TelaPacote = { id: string; titulo: string; html: string };
 
-export type PerfilBotPacote = { nome: string; titulo: string; descricao: string; instrucoes: string; rotinas: RotinaPacote[] };
-export type RotinaPacote = { nome: string; quando: string; pedido: string };
+/** ADA-326: `forma` e `cor` são o mascote; opcionais, então o formato segue 1. */
+export type PerfilBotPacote = { nome: string; titulo: string; descricao: string; instrucoes: string; rotinas: RotinaPacote[]; forma?: string; cor?: string };
+/** `quando` é o texto para a pessoa; `cron` + `fuso` (ADA-326, opcionais) são o que vira agenda ao instalar. */
+export type RotinaPacote = { nome: string; quando: string; pedido: string; cron?: string; fuso?: string };
+/** ADA-326: instruções que se somam a um bot sem trocar a missão dele. */
+export type SkillPacote = { nome: string; descricao: string; instrucoes: string };
 export type SecaoTimePacote = { nome: string; bots: string[] };
 
 export type PacoteNod = {
@@ -68,6 +72,8 @@ export type PacoteNod = {
   bot?: PerfilBotPacote;
   /** tipo time. */
   time?: { bots: PerfilBotPacote[]; secoes: SecaoTimePacote[] };
+  /** tipo skill. */
+  skill?: SkillPacote;
 };
 
 export type ProblemaPacote = { caminho: string; motivo: string };
@@ -82,6 +88,8 @@ export const MAX_ROTINAS_BOT = 10;
 export const TETO_TEXTO_CURTO = 120;
 export const TETO_DESCRICAO = 2000;
 export const TETO_INSTRUCOES = 20_000;
+/** ADA-326: a skill entra no prompt de todo turno; o teto é menor que o das instruções de um bot. */
+export const TETO_INSTRUCOES_SKILL = 4_000;
 /** Profundidade máxima do JSON (o formato 1 vai até 5); passar disso é rejeitado antes de qualquer recursão. */
 export const MAX_PROFUNDIDADE = 16;
 /** Quantos problemas `lerPacote` devolve no máximo: um pacote de 8 MB não vira milhões de mensagens na memória. */

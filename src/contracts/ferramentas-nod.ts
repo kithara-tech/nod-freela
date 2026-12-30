@@ -18,6 +18,7 @@ import { FERRAMENTAS_APPS } from "./ferramentas-apps.ts";
 import { FERRAMENTAS_CONVERSAS } from "./ferramentas-conversas.ts";
 import { FERRAMENTAS_NAO_LIDOS } from "./ferramentas-nao-lidos.ts";
 import { FERRAMENTAS_TIMES } from "./ferramentas-times.ts";
+import { FERRAMENTAS_PACOTES } from "./ferramentas-pacotes.ts";
 import { FERRAMENTAS_ACESSOS } from "./ferramentas-acessos.ts";
 import { FERRAMENTAS_CANVAS } from "./ferramentas-canvas.ts";
 import { FERRAMENTAS_MAQUINAS } from "./ferramentas-maquinas.ts";
@@ -54,7 +55,7 @@ export const FERRAMENTAS_NOD = {
   ...FERRAMENTAS_LIGACAO,
   ...FERRAMENTAS_TRABALHO,
   ...FERRAMENTAS_FRENTE,
-  ...FERRAMENTAS_DO_NOD, ...FERRAMENTAS_CRIAR_BOTS, ...FERRAMENTAS_RESPONDER_PEDIDO, ...FERRAMENTAS_CREDENCIAL, ...FERRAMENTAS_AVISO, ...FERRAMENTAS_CARTOES, ...FERRAMENTAS_BARRA, ...FERRAMENTAS_CONTA, ...FERRAMENTAS_CONVERSAS, ...FERRAMENTAS_QUADRO, ...FERRAMENTAS_APPS, ...FERRAMENTAS_NAO_LIDOS, ...FERRAMENTAS_TIMES, ...FERRAMENTAS_ACESSOS, ...FERRAMENTAS_CANVAS, ...FERRAMENTAS_MAQUINAS, ...FERRAMENTAS_COMPUTADORES, ...FERRAMENTAS_DECISOES, ...FERRAMENTAS_NAVEGADOR_LUGAR, ...FERRAMENTAS_WORKSPACE_TIME, ...FERRAMENTAS_FECHAR_PEDIDO,
+  ...FERRAMENTAS_DO_NOD, ...FERRAMENTAS_CRIAR_BOTS, ...FERRAMENTAS_RESPONDER_PEDIDO, ...FERRAMENTAS_CREDENCIAL, ...FERRAMENTAS_AVISO, ...FERRAMENTAS_CARTOES, ...FERRAMENTAS_BARRA, ...FERRAMENTAS_CONTA, ...FERRAMENTAS_CONVERSAS, ...FERRAMENTAS_QUADRO, ...FERRAMENTAS_APPS, ...FERRAMENTAS_NAO_LIDOS, ...FERRAMENTAS_TIMES, ...FERRAMENTAS_ACESSOS, ...FERRAMENTAS_CANVAS, ...FERRAMENTAS_MAQUINAS, ...FERRAMENTAS_COMPUTADORES, ...FERRAMENTAS_DECISOES, ...FERRAMENTAS_NAVEGADOR_LUGAR, ...FERRAMENTAS_WORKSPACE_TIME, ...FERRAMENTAS_FECHAR_PEDIDO, ...FERRAMENTAS_PACOTES,
   lembrar: {
     type: "object",
     description: "Guarda uma memória deste agente (preferência, fato ou resumo). A memória não substitui fonte autoritativa.",
@@ -165,5 +166,5 @@ export const NOMES_FERRAMENTAS_NOD = [
   "pedir_a_pessoa", "passar", "encaminhar", "sem_novidade", "pedir_a_bot", "ver_colegas", "publicar_artefato", "ler_artefato",
   "iniciar_tarefa", "desligar",
   "anotar_entrevista", "concluir_entrevista", "propor_bot", "abrir_task", "mandar_para_task",
-  "gerir_bots", "ver_apps_conectados", "registrar_relato", "me_chame_as", "esperar_comando", "vigiar_pr", "parar_de_vigiar_pr", "abrir_frentes", "mandar_para_frente", "devolver_resumo", "criar_bots", "responder_pedido", "pedir_credencial", "avisar_pessoa", "mostrar_cartoes", "abrir_conta", "buscar_conversas", "ler_conversa", "ajustar_barra_lateral", "gerir_quadro", "nao_lidos", "decisoes", "gerir_apps", "gerir_times", "gerir_canvas", "gerir_acessos", "gerir_maquinas", "remover_computador", "ajustar_navegador", "gerir_workspace", "fechar_pedido",
+  "gerir_bots", "ver_apps_conectados", "registrar_relato", "me_chame_as", "esperar_comando", "vigiar_pr", "parar_de_vigiar_pr", "abrir_frentes", "mandar_para_frente", "devolver_resumo", "criar_bots", "responder_pedido", "pedir_credencial", "avisar_pessoa", "mostrar_cartoes", "abrir_conta", "buscar_conversas", "ler_conversa", "ajustar_barra_lateral", "gerir_quadro", "nao_lidos", "decisoes", "gerir_apps", "gerir_times", "gerir_canvas", "gerir_acessos", "gerir_maquinas", "remover_computador", "ajustar_navegador", "gerir_workspace", "fechar_pedido", "pacotes",
 ] as const satisfies readonly NomeFerramentaNod[];

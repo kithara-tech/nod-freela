@@ -9469,6 +9469,7 @@ const ACOES: Record<string, (el: HTMLElement) => Promise<void> | void> = {
   "mudar-time-selecao": (el) => abrirEscolhaDeTime([...selecaoBots], el),
   "limpar-selecao": () => limparSelecao(true),
   "abrir-avancado": () => abrirMarketplace(true),
+  "abrir-bots-e-skills": () => abrirModalDoMarketplace({ area: "bots" }),
   // ADR-195 (Entrega 3, Paper O4): o "Trocar" do recibo da chave guardada no Cofre abre o Cofre nas chaves.
   "abrir-cofre": () => { abrirEspaco("cofre"); telaCofre.aba("chaves"); },
   "navegar-marketplace": () => abrirMarketplace(),

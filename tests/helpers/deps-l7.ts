@@ -22,6 +22,7 @@ import { ajustarBarraLateral } from "../../src/use-cases/ajustar-barra-lateral.t
 import { gerirQuadro } from "../../src/use-cases/gerir-quadro.ts";
 import { gerirApps } from "../../src/use-cases/gerir-apps.ts";
 import { gerirTimes } from "../../src/use-cases/gerir-times.ts";
+import { gerirPacotesNoChat } from "../../src/use-cases/gerir-pacotes.ts";
 import { gerirMaquinas } from "../../src/use-cases/gerir-maquinas.ts";
 import { gerirWorkspace } from "../../src/use-cases/gerir-workspace.ts";
 import { gerirCanvas } from "../../src/use-cases/gerir-canvas.ts";
@@ -131,6 +132,7 @@ export function useCasesFalsos(): UseCasesNod {
     naoLidosNoChat,
     decisoesNoChat,
     gerirTimes,
+    gerirPacotesNoChat,
     gerirMaquinas,
     gerirWorkspace,
     gerirCanvas,

@@ -1,3 +1,4 @@
+import type { ApiDosPacotes } from "./bots.tsx";
 import type { FormaAgente, CorAgente } from "../../../src/contracts/agente.ts";
 import type { NivelPedido, NivelVisto } from "../../lib/acessos-otimistas.ts";
 import type { SituacaoApp } from "../../telas/app-acesso.ts";
@@ -124,6 +125,8 @@ export type ResultadoDaChave =
 export type NotasDosNiveis = { ler: string; escrita: string; verbosDaEscrita: string };
 
 export type ApiDoMarketplace = {
+  /** ADA-326: a área Bots; sem ela (simulador), o item continua "Em breve". */
+  pacotes?: ApiDosPacotes;
   ler(): FotoDoMarketplace;
   assinar(ouvinte: () => void): () => void;
   /** GET /marketplace/:slug/campos. Rejeita com `ErroDoFormulario` quando não dá para montar. */
@@ -182,6 +185,8 @@ export type Vista =
 
 /** Como o modal abre (o simulador usa para pular direto a um estado do protótipo). */
 export type InicialDoMarketplace = {
+  /** A área que abre (o padrão é Apps). */
+  area?: "apps" | "bots";
   vista?: Vista;
   busca?: string;
   categoria?: string | null;

@@ -2688,3 +2688,6 @@ textarea.re-corpo:focus-visible { border-color: var(--ink-3); }
 /* ADR-179 (item 4): a prévia de arquivo pelo Dialog do Base UI — o fundo do ::backdrop e o centrado do <dialog>. */
 .rx-prv-fundo { position: fixed; inset: 0; z-index: 60; background: var(--backdrop); backdrop-filter: blur(4px); }
 .previa-arquivo.rx-prv { position: fixed; top: 50%; left: 50%; z-index: 61; translate: -50% -50%; margin: 0; box-sizing: border-box; }
+
+/* ADA-326: no celular, a entrada dos bots da galeria fica acima do título do Marketplace, sem encostar nele. */
+.tela-conectores > button:first-child { display: block; margin-bottom: 24px; }

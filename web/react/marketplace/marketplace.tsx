@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { Bots } from "./bots.tsx";
 import { ConectarComChave } from "./conectar-com-chave.tsx";
 import { ContasDoApp } from "./contas-do-app.tsx";
 import { separarChave } from "./contas.ts";
@@ -32,6 +33,7 @@ export function Marketplace({ api, aoFechar, inicial, extra }: PropsDoMarketplac
   const [busca, setBusca] = useState(inicial?.busca ?? "");
   const [categoria, setCategoria] = useState<string | null>(inicial?.categoria ?? null);
   const [todos, setTodos] = useState(false);
+  const [area, setArea] = useState<"apps" | "bots">(inicial?.area ?? "apps");
   /** Os apps de login que a pessoa mandou conectar daqui: quando conectam, a tela vai sozinha ao "Quem pode usar". */
   const [esperando, setEsperando] = useState<ReadonlySet<string>>(new Set());
   const dialogo = useRef<HTMLDialogElement | null>(null);
@@ -153,13 +155,15 @@ export function Marketplace({ api, aoFechar, inicial, extra }: PropsDoMarketplac
       <div ref={janela} className="rx-mk-janela" tabIndex={-1}>
         <nav className="rx-mk-nav" aria-label="Marketplace">
           <h1 className="rx-mk-nav-titulo" id="rx-mk-nav-titulo">Marketplace</h1>
-          <button type="button" className="rx-mk-nav-item" aria-current="page" onClick={irAoInicio}><IconeApps /><span className="rx-mk-nav-texto">Apps</span></button>
+          <button type="button" className="rx-mk-nav-item" aria-current={area === "apps" ? "page" : undefined} onClick={() => { setArea("apps"); irAoInicio(); }}><IconeApps /><span className="rx-mk-nav-texto">Apps</span></button>
           <div className="rx-mk-nav-item" aria-disabled="true"><IconePlugins /><span className="rx-mk-nav-texto">Plugins</span><span className="rx-mk-em-breve">Em breve</span></div>
-          <div className="rx-mk-nav-item" aria-disabled="true"><IconeBots /><span className="rx-mk-nav-texto">Bots</span><span className="rx-mk-em-breve">Em breve</span></div>
+          {api.pacotes
+            ? <button type="button" className="rx-mk-nav-item" aria-current={area === "bots" ? "page" : undefined} onClick={() => setArea("bots")}><IconeBots /><span className="rx-mk-nav-texto">Bots</span></button>
+            : <div className="rx-mk-nav-item" aria-disabled="true"><IconeBots /><span className="rx-mk-nav-texto">Bots</span><span className="rx-mk-em-breve">Em breve</span></div>}
           <span className="rx-mk-nav-vao" />
           <button type="button" className="rx-mk-nav-item" onClick={api.abrirAvancado}><IconeAvancado /><span className="rx-mk-nav-texto">Avançado</span></button>
         </nav>
-        {tela}
+        {area === "bots" && api.pacotes ? <Bots api={api.pacotes} aoFechar={aoFechar} /> : tela}
       </div>
       {extra}
     </dialog>

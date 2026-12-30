@@ -1,3 +1,4 @@
+import { ehCelular } from "../lib/celular.ts";
 import { renderMarketplace } from "./marketplace.ts";
 import type { Estado } from "../estado/reducer.ts";
 import { avatarAgente, botao, esc, hora } from "../lib/render.ts";
@@ -44,7 +45,9 @@ function composio(configurado: boolean): string {
  */
 export function renderConectores(estado: Estado): string {
   const t = estado.tela.tipo === "conectores" ? estado.tela : null;
-  if (!t?.avancado) return `<section class="tela tela-conectores">${renderMarketplace(estado)}</section>`;
+  // ADA-326: no celular o Marketplace é esta tela; a galeria de bots entra por aqui (no computador, pelo menu do modal).
+  const bots = ehCelular() ? botao("abrir-bots-e-skills", "Bots, times e skills") : "";
+  if (!t?.avancado) return `<section class="tela tela-conectores">${bots}${renderMarketplace(estado)}</section>`;
   const temToken = estado.conectores.some((c) => c.slug === "github" && c.ownerId === estado.sessao?.pessoaId && c.env.GITHUB_TOKEN === true);
   const agentes = estado.frota?.agentes ?? [];
   const cartoes = estado.conectores

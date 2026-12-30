@@ -1040,6 +1040,9 @@ function cardDaProposta(p: Proposta, estado: Estado, a: FrotaDto["agentes"][numb
       detalhes: faz(c.instrucao),
     });
   }
+  if (c.kind === "pacote") {
+    return cardProposta({ ...base, titulo: `Instalar ${c.nome}`, linhas: [...c.linhas.map(esc), rotulada("Origem", c.origem)] });
+  }
   if (c.kind === "decisoes_exportacao") {
     return cardProposta({ ...base, titulo: `Exportar decisões de ${c.agenteNome}`, linhas: [rotulada("Período", `${c.de} a ${c.ate}`), rotulada("Arquivos", c.periodos.length === 1 ? "1 CSV" : `${c.periodos.length} CSVs mensais`)] });
   }
@@ -1117,6 +1120,7 @@ function acoesProposta(p: Proposta, estado: Estado): string {
   if (p.payload.kind === "rotina_atualizacao") return `${sim("decidir-proposta", "Salvar")}${nao("recusar-decisao")}`;
   if (p.payload.kind === "rotina_exclusao") return `${sim("decidir-proposta", "Excluir", true)}${nao("recusar-decisao")}`;
   if (p.payload.kind === "rotina_execucao") return `${sim("decidir-proposta", "Rodar agora")}${nao("recusar-decisao")}`;
+  if (p.payload.kind === "pacote") return `${sim("decidir-proposta", "Instalar")}${nao("recusar-decisao")}`;
   if (p.payload.kind === "decisoes_exportacao") return `${sim("decidir-proposta", "Gerar CSV")}${nao("recusar-decisao")}`;
   if (p.payload.kind === "acesso" && decisaoAbertaDoCard(p, estado)) {
     const r = rotulosAcesso(p);
@@ -1143,7 +1147,7 @@ function acoesDaRotinaComAcesso(p: Proposta, estado: Estado): { botoes: string; 
  *  Pedido de acesso idem desde 2026-09-24 (ADR-044): também nasce com a decisão de mesmo id. E o pedido de
  *  credencial (NOD-50): vencido, o campo da chave sai e fica o Reabrir. */
 function comDecisaoVencida(p: Proposta, estado: Estado): boolean {
-  if (p.payload.kind !== "rotina_atualizacao" && p.payload.kind !== "rotina_exclusao" && p.payload.kind !== "rotina_execucao" && p.payload.kind !== "decisoes_exportacao" && p.payload.kind !== "acesso" && p.payload.kind !== "credencial") return false;
+  if (p.payload.kind !== "rotina_atualizacao" && p.payload.kind !== "rotina_exclusao" && p.payload.kind !== "rotina_execucao" && p.payload.kind !== "decisoes_exportacao" && p.payload.kind !== "pacote" && p.payload.kind !== "acesso" && p.payload.kind !== "credencial") return false;
   return estado.suaVez?.itens.some((i) => i.decisao.id === p.id && i.estadoColuna === "vencido") ?? false;
 }
 

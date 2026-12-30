@@ -15,6 +15,8 @@ RUN npm ci --omit=dev --ignore-scripts
 COPY scripts/remendar-postgres.mjs ./scripts/
 RUN node scripts/remendar-postgres.mjs
 COPY src ./src
+# ADA-326: a galeria de bots, times e skills (src/adapters/pacotes/galeria.ts lê daqui).
+COPY pacotes ./pacotes
 # definido em 2026-10-02: o deploy migra com a própria imagem (docker compose run nod node scripts/migrate.ts).
 # NOD-218: e fecha as ligações da cor que saiu (scripts/ligacoes-orfas.ts). PR 6 dos modos de aprovação: e escreve a
 # linha do total nos bots que já estavam nele (scripts/aviso-total-credenciais.ts).

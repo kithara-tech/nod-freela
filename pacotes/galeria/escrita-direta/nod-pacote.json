@@ -1,0 +1,24 @@
+{
+  "formato": 1,
+  "slug": "nod/escrita-direta",
+  "nome": "Escrita direta",
+  "descricao": "Faz o bot responder curto, com a conclusão primeiro e sem enrolação.",
+  "autor": {
+    "nome": "nod",
+    "url": "https://github.com/marlonwlv/nod"
+  },
+  "versao": "1.0.0",
+  "nodMinimo": "1.0.0-rc.1",
+  "preco": {
+    "modelo": "gratis"
+  },
+  "permissoes": [],
+  "apps_conectados": [],
+  "ferramentas": [],
+  "tipo": "skill",
+  "skill": {
+    "nome": "Escrita direta",
+    "descricao": "Responder curto e com a conclusão primeiro.",
+    "instrucoes": "Comece pela resposta ou pela conclusão. Use frases curtas e palavras comuns. Corte saudação, elogio e repetição. Quando houver passos, numere. Se faltar um dado, diga qual em vez de supor."
+  }
+}

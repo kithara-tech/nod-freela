@@ -36,6 +36,7 @@ export async function assentarComNovaTentativa<T>(gravar: () => Promise<T>, o: {
               : o.efeito.tipo === "importar_canvas" ? { ferramenta: "gerir_canvas", turno_id: o.efeito.entrada.turnoId }
               : o.efeito.tipo === "instalar_app" ? { ferramenta: "gerir_apps", turno_id: o.efeito.entrada.turnoId }
               : o.efeito.tipo === "workspace" ? { ferramenta: "gerir_workspace", turno_id: o.efeito.turnoId }
+              : o.efeito.tipo === "buscar_pacote" ? { ferramenta: "pacotes", turno_id: o.efeito.entrada.turnoId }
               : { conector_id: o.efeito.conectorId, ferramenta: o.efeito.tool, turno_id: o.efeito.negacao.turnoId }),
         });
         throw e;

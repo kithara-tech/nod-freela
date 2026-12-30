@@ -14,6 +14,8 @@ import type { Escopo } from "../../../shared/types.ts";
 import { aplicarAtualizacaoRotina, aplicarExclusaoRotina, aplicarExecucaoRotina, erroRotinaMudou } from "../../../use-cases/aplicar-proposta-rotina.ts";
 import { erroPerfilMudou } from "../../../use-cases/confirmar-perfil.ts";
 import { confirmarProposta } from "../../../use-cases/confirmar-proposta.ts";
+import { decidirPacote } from "../../../use-cases/gerir-pacotes.ts";
+import { versaoDoNod } from "../../pacotes/buscador-github.ts";
 import { decidirAcesso } from "../../../use-cases/decidir-acesso.ts";
 import { decidirPropostaDeBot } from "../../../use-cases/onboarding.ts";
 import { assentarAprovacao, comLembrarNoNavegador, executarItens, marcarEDecidir, retomarPorDecisao, type DesfechoExecutado, type MarcacaoItem } from "../../../use-cases/decidir.ts";
@@ -300,6 +302,18 @@ export function criarRotasDecisoes(d: DepsRotasDecisoes): Rota[] {
           // mudou depois do card: o caso recusa e avisa sem lançar; o 409 sai DEPOIS do commit (padrão NOD-159).
           const r = await comoDona(ctx.escopo, atual, (deps) => executar(deps, decidirColunasDoQuadro, { decisaoId: atual.id, recusar: recusada(corpo), executor: d.executor ?? "catcher" }));
           if (r.obsoleta) throw new ErroDeDominio("estado_invalido", { cause: "colunas_mudaram" });
+          if (r.loteId) ids.lote = r.loteId;
+          const resposta: RespostaMutacao = { ok: true, ids };
+          ctx.json(200, resposta);
+          return;
+        }
+
+        if (atual.tipo === "pacote") {
+          // ADA-326: instalar um pacote. Só a dona: os bots nascem dela. O motivo da falha vai na conversa.
+          if (atual.ownerId !== ctx.escopo.pessoaId) throw new ErroDeDominio("nao_encontrado", { cause: "pacote de outra pessoa" });
+          const r = await comoDona(ctx.escopo, atual, (deps) => executar(deps, decidirPacote, { decisaoId: atual.id, recusar: recusada(corpo), versaoNod: versaoDoNod() }));
+          if (r.obsoleta) throw new ErroDeDominio("estado_invalido", { cause: "pacote_nao_instalado" });
+          if (r.bots[0]) ids.agente = r.bots[0].id;
           if (r.loteId) ids.lote = r.loteId;
           const resposta: RespostaMutacao = { ok: true, ids };
           ctx.json(200, resposta);

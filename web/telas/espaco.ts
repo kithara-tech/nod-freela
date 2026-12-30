@@ -243,7 +243,9 @@ function listaDeSecoes(estado: Estado, extras: ExtrasEspaco): string {
   const valores: Partial<Record<SecaoEspaco, string>> = { conexao: extras.conexao ?? "", maquinas, agentes, rotinas: valorDaAgenda(estado) };
   const meio = SECOES_ESPACO.filter((s) => s.id !== "conta" && s.id !== "feedback").map((s) => linha(s, valores[s.id])).join("");
   const doWorkspace = extras.workspaceTime ? grupo(linha(secao("workspace")) + linha(secao("pessoas")) + linha(secao("seguranca"))) : "";
-  return `<nav aria-label="Seções das Configurações">${grupo(conta)}${doWorkspace}${grupo(meio)}${grupo(linha(secao("feedback")))}</nav>`;
+  // ADA-326: a linha "Apps" da navegação do computador; sem ela o celular não chega aos apps nem aos bots da galeria.
+  const apps = `<button type="button" class="cfg-item" data-act="navegar" data-tela="conectores"><span class="cfg-item-ic" aria-hidden="true">${ICONE_APPS}</span><span class="cfg-item-nome">Apps</span><span class="cfg-item-seta" aria-hidden="true">${ICONE.seta}</span></button>`;
+  return `<nav aria-label="Seções das Configurações">${grupo(conta)}${doWorkspace}${grupo(apps + meio)}${grupo(linha(secao("feedback")))}</nav>`;
 }
 
 function conteudo(estado: Estado, secao: SecaoEspaco, avisos: EstadoAvisos, extras: ExtrasEspaco, celular = false): string {

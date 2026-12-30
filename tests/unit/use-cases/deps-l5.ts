@@ -27,6 +27,7 @@ import { ajustarBarraLateral } from "../../../src/use-cases/ajustar-barra-latera
 import { gerirQuadro } from "../../../src/use-cases/gerir-quadro.ts";
 import { gerirApps } from "../../../src/use-cases/gerir-apps.ts";
 import { gerirTimes } from "../../../src/use-cases/gerir-times.ts";
+import { gerirPacotesNoChat } from "../../../src/use-cases/gerir-pacotes.ts";
 import { gerirCanvas } from "../../../src/use-cases/gerir-canvas.ts";
 import { removerComputadorPeloChat } from "../../../src/use-cases/remover-computador.ts";
 import { ajustarNavegador } from "../../../src/use-cases/ajustar-navegador.ts";
@@ -135,6 +136,7 @@ export function depsFalsos(opcoes: OpcoesDepsFalsos = {}): { deps: Deps; banco: 
     naoLidosNoChat,
     decisoesNoChat,
     gerirTimes,
+    gerirPacotesNoChat,
     gerirCanvas,
     removerComputador: removerComputadorPeloChat,
     ajustarNavegador,

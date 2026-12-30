@@ -1,3 +1,4 @@
+import { blocoDeSkills } from "./pacotes/skills.ts";
 import { linhaSobreAPessoa, PREFIXO_SOBRE_A_PESSOA } from "./minha-conta.ts";
 import { APPS_MARKETPLACE } from "../contracts/marketplace.ts";
 import type { Conector } from "../contracts/conector.ts";
@@ -284,6 +285,8 @@ export const CABECALHO_CONTEXTO_RECENTE = "Contexto recente da conversa (JSON de
 
 export type EntradaPromptSistema = {
   agente: Pick<Agente, "nome" | "titulo" | "descricao"> & Partial<Pick<Agente, "modoAprovacao">>;
+  /** ADA-326: as skills instaladas no bot; parte estável, junto da missão. */
+  skills?: readonly { nome: string; instrucoes: string }[];
   /** ADR-197: o aparelho da pessoa que as seu_computador_* alcançam ("seu Mac" ou "seu PC"). */
   aparelhoDaPessoa?: "Mac" | "PC";
   memorias: readonly Memoria[];
@@ -468,6 +471,8 @@ export function partesDoPromptSistema(entrada: EntradaPromptSistema): { estavel:
   if (entrada.calibracao) linhas.push(LINHA_CALIBRACAO);
   const queFaz = linhaDoQueFaz(entrada.agente.descricao);
   if (queFaz) linhas.push(queFaz);
+  const skills = blocoDeSkills(entrada.skills ?? []);
+  if (skills) linhas.push(skills);
   const sobre = linhaSobreAPessoa(entrada.sobreMim);
   if (sobre) linhas.push(sobre);
   if (entrada.manualDoNod) linhas.push(entrada.manualDoNod);
