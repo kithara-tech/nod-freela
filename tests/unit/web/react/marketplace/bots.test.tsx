@@ -64,14 +64,15 @@ describe("Marketplace › Bots (ADA-326)", () => {
     }
   });
 
-  it("mostra aviso claro sem Desfazer quando skill em todos aplica em 0 bots e botão Instalar usa rx-mk-acoes", async () => {
+  it("mostra aviso claro sem Desfazer quando skill em todos aplica em 0 bots e botão Instalar usa rx-mk-rodape", async () => {
     const api = criarApi();
     render(<Bots api={api} aoFechar={vi.fn()} />);
     const btnGaleria = await screen.findByRole("button", { name: "Instalar" });
     fireEvent.click(btnGaleria);
     await screen.findByText("Acessos que pede");
     const btnRevisao = screen.getByRole("button", { name: "Instalar" });
-    expect(btnRevisao.parentElement?.className).toContain("rx-mk-acoes");
+    expect(btnRevisao.parentElement?.className).toContain("rx-mk-rodape");
+    expect(screen.getByRole("button", { name: "Cancelar" })).toBeTruthy();
     fireEvent.click(btnRevisao);
     await waitFor(() => expect(screen.getByRole("status").textContent).toContain("Todos os seus bots já têm Escrita direta"));
     expect(screen.queryByRole("button", { name: "Desfazer" })).toBeNull();

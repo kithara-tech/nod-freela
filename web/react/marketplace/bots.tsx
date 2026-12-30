@@ -134,7 +134,8 @@ export function Bots({ api, aoFechar }: { api: ApiDosPacotes; aoFechar: () => vo
           <p className="rx-mk-linha-detalhe">Instalar não libera nenhum acesso.</p>
         </section>
         {aviso}
-        <div className="rx-mk-acoes">
+        <div className="rx-mk-rodape">
+          <button type="button" className="rx-mk-bt" disabled={ocupado} onClick={() => { setRevisao(null); setErro(null); }}>Cancelar</button>
           <button type="button" className="rx-mk-bt rx-mk-pri" disabled={ocupado} aria-busy={ocupado || undefined} onClick={() => void instalar(revisao)}>{ocupado ? "Instalando…" : "Instalar"}</button>
         </div>
       </div>
